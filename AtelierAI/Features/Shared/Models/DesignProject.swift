@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import UIKit
 
 struct DesignProject: Identifiable, Codable {
     let id: UUID
@@ -12,6 +13,7 @@ struct DesignProject: Identifiable, Codable {
     var createdAt: Date
     var updatedAt: Date
     var thumbnailData: Data?
+    var settings: ProjectSettings
 
     init(name: String) {
         self.id = UUID()
@@ -24,7 +26,53 @@ struct DesignProject: Identifiable, Codable {
         self.createdAt = Date()
         self.updatedAt = Date()
         self.thumbnailData = nil
+        self.settings = ProjectSettings()
     }
+}
+
+struct ProjectSettings: Codable {
+    var canvasBackgroundColor: CodableColor = CodableColor(UIColor.systemBackground)
+    var gridEnabled: Bool = true
+    var gridSize: CGFloat = 64
+    var snapToGrid: Bool = false
+    var units: CanvasUnits = .metric
+    var defaultExportScale: CGFloat = 1.0
+    var autoSaveEnabled: Bool = true
+    var autoSaveInterval: TimeInterval = 30
+
+    enum CanvasUnits: String, Codable, CaseIterable {
+        case metric = "metric"
+        case imperial = "imperial"
+    }
+}
+
+struct CodableColor: Codable {
+    let red: Float
+    let green: Float
+    let blue: Float
+    let alpha: Float
+
+    init(_ color: UIColor) {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        self.red = Float(r)
+        self.green = Float(g)
+        self.blue = Float(b)
+        self.alpha = Float(a)
+    }
+
+    init(red: Float, green: Float, blue: Float, alpha: Float = 1.0) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.alpha = alpha
+    }
+
+    var uiColor: UIColor {
+        UIColor(red: CGFloat(red), green: CGFloat(green), blue: CGFloat(blue), alpha: CGFloat(alpha))
+    }
+
+    static let systemBackground = CodableColor(UIColor.systemBackground)
 }
 
 struct CanvasLayer: Identifiable, Codable {
@@ -144,6 +192,27 @@ enum LayerBlendMode: String, Codable, CaseIterable {
         case .saturation: return 13
         case .color: return 14
         case .luminosity: return 15
+        }
+    }
+
+    var cgBlendMode: CGBlendMode {
+        switch self {
+        case .normal: return .normal
+        case .multiply: return .multiply
+        case .screen: return .screen
+        case .overlay: return .overlay
+        case .softLight: return .softLight
+        case .hardLight: return .hardLight
+        case .colorDodge: return .colorDodge
+        case .colorBurn: return .colorBurn
+        case .darken: return .darken
+        case .lighten: return .lighten
+        case .difference: return .difference
+        case .exclusion: return .exclusion
+        case .hue: return .hue
+        case .saturation: return .saturation
+        case .color: return .color
+        case .luminosity: return .luminosity
         }
     }
 }

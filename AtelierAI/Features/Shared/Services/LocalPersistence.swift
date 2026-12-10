@@ -183,6 +183,8 @@ final class LocalPersistence: ObservableObject {
             LocalCanvasLayer.self,
             LocalCroquis.self,
             LocalFabricSwatch.self,
+            CanvasAnnotation.self,
+            CanvasAnnotationReply.self,
         ])
 
         let config = ModelConfiguration(
@@ -287,5 +289,53 @@ final class LocalPersistence: ObservableObject {
         let local = LocalFabricSwatch(from: swatch)
         context.insert(local)
         try context.save()
+    }
+
+    func saveAnnotation(_ annotation: CanvasAnnotation) throws {
+        context.insert(annotation)
+        try context.save()
+    }
+
+    func updateAnnotation(_ annotation: CanvasAnnotation) throws {
+        annotation.updatedAt = Date()
+        try context.save()
+    }
+
+    func deleteAnnotation(_ annotation: CanvasAnnotation) throws {
+        context.delete(annotation)
+        try context.save()
+    }
+
+    func fetchAnnotations(for layerID: UUID) throws -> [CanvasAnnotation] {
+        let descriptor = FetchDescriptor<CanvasAnnotation>(
+            predicate: #Predicate { $0.layerID == layerID },
+            sortBy: [SortDescriptor(\.createdAt, order: .forward)]
+        )
+        return try context.fetch(descriptor)
+    }
+
+    func fetchAllAnnotations(for projectID: UUID) throws -> [CanvasAnnotation] {
+        let projectDescriptor = FetchDescriptor<LocalDesignProject>(
+            predicate: #Predicate { $0.id == projectID }
+        )
+        guard let project = try context.fetch(projectDescriptor).first else { return [] }
+        let layerIDs = project.layers.map { $0.id }
+        let descriptor = FetchDescriptor<CanvasAnnotation>(
+            predicate: #Predicate { layerIDs.contains($0.layerID) },
+            sortBy: [SortDescriptor(\.createdAt, order: .forward)]
+        )
+        return try context.fetch(descriptor)
+    }
+
+    func addAnnotationReply(to annotationID: UUID, reply: CanvasAnnotation.Reply) throws {
+        let descriptor = FetchDescriptor<CanvasAnnotation>(
+            predicate: #Predicate { $0.id == annotationID }
+        )
+        if let annotation = try context.fetch(descriptor).first {
+            let localReply = CanvasAnnotationReply(from: reply)
+            localReply.annotation = annotation
+            annotation.replies.append(localReply)
+            try context.save()
+        }
     }
 }

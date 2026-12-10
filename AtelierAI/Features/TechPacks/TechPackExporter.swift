@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import PDFKit
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Stroke (for PDF rendering)
 
@@ -786,4 +787,399 @@ extension DateFormatter {
         formatter.timeStyle = .none
         return formatter
     }()
+}
+
+// MARK: - CSV/Excel Export
+
+extension TechPackExporter {
+    enum ExportFormat {
+        case pdf
+        case csv
+        case excel
+        case u3m
+        case gltf
+    }
+
+    static func export(_ project: DesignProject, format: ExportFormat) -> Data? {
+        switch format {
+        case .pdf:
+            return export(project, includeRenderings: true)
+        case .csv:
+            return exportToCSV(project)
+        case .excel:
+            return exportToExcel(project)
+        case .u3m:
+            return exportToU3M(project)
+        case .gltf:
+            return exportToGLTF(project)
+        }
+    }
+
+    static func exportToCSV(_ project: DesignProject) -> Data? {
+        var csv = ""
+
+        // Project Info
+        csv += "Project,\(project.name)\n"
+        csv += "Description,\"\(project.description.replacingOccurrences(of: "\"", with: "\"\""))\"\n"
+        csv += "Canvas Width,\(project.canvasWidth)\n"
+        csv += "Canvas Height,\(project.canvasHeight)\n"
+        csv += "Created,\(DateFormatter.techPackDate.string(from: project.createdAt))\n"
+        csv += "Updated,\(DateFormatter.techPackDate.string(from: project.updatedAt))\n"
+        csv += "Layers,\(project.layers.count)\n\n"
+
+        // Layers
+        csv += "LAYER DATA\n"
+        csv += "Layer ID,Name,Visible,Opacity,Blend Mode,Stroke Count\n"
+        for layer in project.layers {
+            csv += "\(layer.id),\"\(layer.name)\",\(layer.isVisible),\(layer.opacity),\(layer.blendMode.rawValue),\(layer.strokes.count)\n"
+        }
+        csv += "\n"
+
+        // Measurements (template)
+        csv += "MEASUREMENTS\n"
+        csv += "POM Code,Description,Sample Size,Tolerance\n"
+        let measurements = [
+            ("1", "Full Length (HPS to Hem)", "", "±0.5 cm"),
+            ("2", "Chest Width (1\" below armhole)", "", "±0.5 cm"),
+            ("3", "Waist Width", "", "±0.5 cm"),
+            ("4", "Hip Width", "", "±0.5 cm"),
+            ("5", "Shoulder Width", "", "±0.3 cm"),
+            ("6", "Sleeve Length (CBN to cuff)", "", "±0.5 cm"),
+            ("7", "Sleeve Opening", "", "±0.3 cm"),
+            ("8", "Armhole Depth", "", "±0.3 cm"),
+            ("9", "Neck Width", "", "±0.3 cm"),
+            ("10", "Neck Drop (Front)", "", "±0.3 cm"),
+            ("11", "Neck Drop (Back)", "", "±0.3 cm"),
+            ("12", "Across Shoulder", "", "±0.3 cm"),
+            ("13", "Bicep Width", "", "±0.3 cm"),
+            ("14", "Elbow Width", "", "±0.3 cm"),
+            ("15", "Wrist Width", "", "±0.3 cm"),
+        ]
+        for m in measurements {
+            csv += "\(m.0),\"\(m.1)\",\"\(m.2)\",\"\(m.3)\"\n"
+        }
+        csv += "\n"
+
+        // BOM
+        csv += "BILL OF MATERIALS\n"
+        csv += "Item,Description,Material/Fabric,Qty,Unit,Supplier,Cost,Total\n"
+        let bomItems = [
+            ("1", "Main Fabric", "", "", "m", "", "", ""),
+            ("2", "Lining Fabric", "", "", "m", "", "", ""),
+            ("3", "Interfacing", "", "", "m", "", "", ""),
+            ("4", "Thread", "", "", "cones", "", "", ""),
+            ("5", "Zipper", "", "", "pcs", "", "", ""),
+            ("6", "Buttons", "", "", "pcs", "", "", ""),
+            ("7", "Labels (Main)", "", "", "pcs", "", "", ""),
+            ("8", "Labels (Care)", "", "", "pcs", "", "", ""),
+            ("9", "Labels (Size)", "", "", "pcs", "", "", ""),
+            ("10", "Packaging", "", "", "pcs", "", "", ""),
+        ]
+        for item in bomItems {
+            csv += "\(item.0),\"\(item.1)\",\"\(item.2)\",\"\(item.3)\",\"\(item.4)\",\"\(item.5)\",\"\(item.6)\",\"\(item.7)\"\n"
+        }
+        csv += "\n"
+
+        // Construction Details
+        csv += "CONSTRUCTION DETAILS\n"
+        csv += "Detail,Value\n"
+        let construction = [
+            ("Seam Type", "Specify per seam"),
+            ("Stitch Type", "Specify per seam"),
+            ("Stitch Length", "mm"),
+            ("Thread Type", ""),
+            ("Thread Color", ""),
+            ("Seam Allowance", "cm"),
+            ("Hem Type", ""),
+            ("Hem Width", "cm"),
+            ("Lining", "Yes / No"),
+            ("Interfacing", "Specify areas"),
+            ("Closure Type", "Zipper / Buttons / Snaps / Hooks"),
+            ("Closure Specs", ""),
+            ("Labels", "Main / Care / Size / Brand"),
+            ("Packaging", ""),
+        ]
+        for c in construction {
+            csv += "\"\(c.0)\",\"\(c.1)\"\n"
+        }
+
+        return csv.data(using: .utf8)
+    }
+
+    static func exportToExcel(_ project: DesignProject) -> Data? {
+        // For Excel, we'll create a CSV with .xlsx extension
+        // In production, use a library like ExcelKit or generate proper XLSX XML
+        guard let csvData = exportToCSV(project) else { return nil }
+
+        // Add BOM for Excel compatibility
+        var excelData = Data()
+        excelData.append(contentsOf: [0xEF, 0xBB, 0xBF]) // UTF-8 BOM
+        excelData.append(csvData)
+
+        return excelData
+    }
+}
+
+// MARK: - U3M (Universal 3D Material) Export
+
+extension TechPackExporter {
+    struct U3MMaterial: Codable {
+        let name: String
+        let description: String?
+        let baseColor: U3MColor
+        let metallic: Float
+        let roughness: Float
+        let normalMap: String?
+        let emissive: U3MColor?
+        let clearcoat: Float?
+        let clearcoatRoughness: Float?
+        let ior: Float?
+        let transmission: Float?
+        let thickness: Float?
+        let attenuationDistance: Float?
+        let attenuationColor: U3MColor?
+    }
+
+    struct U3MColor: Codable {
+        let r: Float
+        let g: Float
+        let b: Float
+        let a: Float
+    }
+
+    struct U3MExport: Codable {
+        let version = "1.0"
+        let materials: [U3MMaterial]
+        let metadata: U3MMetadata
+    }
+
+    struct U3MMetadata: Codable {
+        let generator = "AtelierAI"
+        let generatorVersion = "1.0"
+        let createdAt: String
+        let projectName: String
+        let projectID: String
+    }
+
+    static func exportToU3M(_ project: DesignProject) -> Data? {
+        // Create materials from fabric swatches/layers
+        var materials: [U3MMaterial] = []
+
+        // Default material from canvas background
+        if let settings = project.settings as? ProjectSettings {
+            let bgColor = settings.canvasBackgroundColor.uiColor
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            bgColor.getRed(&r, green: &g, blue: &b, alpha: &a)
+
+            materials.append(U3MMaterial(
+                name: "Canvas Background",
+                description: "Base canvas material",
+                baseColor: U3MColor(r: Float(r), g: Float(g), b: Float(b), a: Float(a)),
+                metallic: 0.0,
+                roughness: 1.0,
+                normalMap: nil,
+                emissive: nil,
+                clearcoat: nil,
+                clearcoatRoughness: nil,
+                ior: 1.5,
+                transmission: nil,
+                thickness: nil,
+                attenuationDistance: nil,
+                attenuationColor: nil
+            ))
+        }
+
+        // Add fabric materials (placeholder - would come from FabricLibrary)
+        // In a real implementation, iterate through assigned fabrics
+
+        let export = U3MExport(
+            materials: materials,
+            metadata: U3MMetadata(
+                createdAt: ISO8601DateFormatter().string(from: Date()),
+                projectName: project.name,
+                projectID: project.id.uuidString
+            )
+        )
+
+        return try? JSONEncoder().encode(export)
+    }
+}
+
+// MARK: - GLTF Export
+
+extension TechPackExporter {
+    struct GLTFExport: Codable {
+        let asset: GLTFAsset
+        let scene: Int?
+        let scenes: [GLTFScene]?
+        let nodes: [GLTFNode]?
+        let meshes: [GLTFMesh]?
+        let materials: [GLTFMaterial]?
+        let textures: [GLTFTexture]?
+        let images: [GLTFImage]?
+        let accessors: [GLTFAccessor]?
+        let bufferViews: [GLTFBufferView]?
+        let buffers: [GLTFBuffer]?
+    }
+
+    struct GLTFAsset: Codable {
+        let version = "2.0"
+        let generator = "AtelierAI"
+        let copyright = "© 2024 AtelierAI"
+    }
+
+    struct GLTFScene: Codable {
+        let name: String
+        let nodes: [Int]
+    }
+
+    struct GLTFNode: Codable {
+        let name: String
+        let mesh: Int?
+        let translation: [Float]?
+        let rotation: [Float]?
+        let scale: [Float]?
+        let children: [Int]?
+    }
+
+    struct GLTFMesh: Codable {
+        let name: String
+        let primitives: [GLTFPrimitive]
+    }
+
+    struct GLTFPrimitive: Codable {
+        let attributes: GLTFAttributes
+        let material: Int?
+        let mode: Int = 4 // TRIANGLES
+    }
+
+    struct GLTFAttributes: Codable {
+        let POSITION: Int
+        let NORMAL: Int?
+        let TEXCOORD_0: Int?
+    }
+
+    struct GLTFMaterial: Codable {
+        let name: String
+        let pbrMetallicRoughness: GLTFPBRMetallicRoughness?
+        let normalTexture: GLTFTextureInfo?
+        let emissiveTexture: GLTFTextureInfo?
+        let occlusionTexture: GLTFTextureInfo?
+        let doubleSided: Bool?
+    }
+
+    struct GLTFPBRMetallicRoughness: Codable {
+        let baseColorFactor: [Float]?
+        let baseColorTexture: GLTFTextureInfo?
+        let metallicFactor: Float = 0.0
+        let roughnessFactor: Float = 1.0
+    }
+
+    struct GLTFTextureInfo: Codable {
+        let index: Int
+        let texCoord: Int = 0
+    }
+
+    struct GLTFTexture: Codable {
+        let source: Int
+        let sampler: Int?
+    }
+
+    struct GLTFImage: Codable {
+        let uri: String
+        let mimeType: String
+    }
+
+    struct GLTFAccessor: Codable {
+        let bufferView: Int
+        let componentType: Int
+        let count: Int
+        let type: String
+        let min: [Float]?
+        let max: [Float]?
+    }
+
+    struct GLTFBufferView: Codable {
+        let buffer: Int
+        let byteOffset: Int?
+        let byteLength: Int
+        let target: Int?
+    }
+
+    struct GLTFBuffer: Codable {
+        let byteLength: Int
+        let uri: String?
+    }
+
+    static func exportToGLTF(_ project: DesignProject) -> Data? {
+        // Create a basic GLTF with a single plane mesh representing the canvas
+        let canvasWidth = Float(project.canvasWidth) / 1000.0 // Convert to meters
+        let canvasHeight = Float(project.canvasHeight) / 1000.0
+
+        // Generate plane vertices (2 triangles)
+        let positions: [Float] = [
+            0, 0, 0,
+            canvasWidth, 0, 0,
+            canvasWidth, canvasHeight, 0,
+            0, canvasHeight, 0
+        ]
+
+        let normals: [Float] = Array(repeating: [0, 0, 1], count: 4).flatMap { $0 }
+        let texCoords: [Float] = [
+            0, 1,
+            1, 1,
+            1, 0,
+            0, 0
+        ]
+        let indices: [UInt16] = [0, 1, 2, 0, 2, 3]
+
+        // Create buffer data
+        let positionData = Data(bytes: positions, count: positions.count * MemoryLayout<Float>.size)
+        let normalData = Data(bytes: normals, count: normals.count * MemoryLayout<Float>.size)
+        let texCoordData = Data(bytes: texCoords, count: texCoords.count * MemoryLayout<Float>.size)
+        let indexData = Data(bytes: indices, count: indices.count * MemoryLayout<UInt16>.size)
+
+        let bufferData = positionData + normalData + texCoordData + indexData
+
+        let export = GLTFExport(
+            asset: GLTFAsset(),
+            scene: 0,
+            scenes: [GLTFScene(name: project.name, nodes: [0])],
+            nodes: [GLTFNode(name: "Canvas", mesh: 0, translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1])],
+            meshes: [GLTFMesh(name: "CanvasPlane", primitives: [GLTFPrimitive(
+                attributes: GLTFAttributes(POSITION: 0, NORMAL: 1, TEXCOORD_0: 2),
+                material: 0
+            )])],
+            materials: [GLTFMaterial(
+                name: "CanvasMaterial",
+                pbrMetallicRoughness: GLTFPBRMetallicRoughness(
+                    baseColorFactor: [1.0, 1.0, 1.0, 1.0],
+                    baseColorTexture: nil,
+                    metallicFactor: 0.0,
+                    roughnessFactor: 1.0
+                ),
+                normalTexture: nil,
+                emissiveTexture: nil,
+                occlusionTexture: nil,
+                doubleSided: true
+            )],
+            textures: [GLTFTexture(source: 0, sampler: 0)],
+            images: [GLTFImage(uri: "canvas.png", mimeType: "image/png")],
+            accessors: [
+                GLTFAccessor(bufferView: 0, componentType: 5126, count: 4, type: "VEC3", min: [0, 0, 0], max: [canvasWidth, canvasHeight, 0]),
+                GLTFAccessor(bufferView: 1, componentType: 5126, count: 4, type: "VEC3"),
+                GLTFAccessor(bufferView: 2, componentType: 5126, count: 4, type: "VEC2"),
+                GLTFAccessor(bufferView: 3, componentType: 5123, count: 6, type: "SCALAR")
+            ],
+            bufferViews: [
+                GLTFBufferView(buffer: 0, byteOffset: 0, byteLength: positionData.count, target: 34962),
+                GLTFBufferView(buffer: 0, byteOffset: positionData.count, byteLength: normalData.count, target: 34962),
+                GLTFBufferView(buffer: 0, byteOffset: positionData.count + normalData.count, byteLength: texCoordData.count, target: 34962),
+                GLTFBufferView(buffer: 0, byteOffset: positionData.count + normalData.count + texCoordData.count, byteLength: indexData.count, target: 34963)
+            ],
+            buffers: [GLTFBuffer(byteLength: bufferData.count, uri: "data.bin")]
+        )
+
+        return try? JSONEncoder().encode(export)
+    }
 }

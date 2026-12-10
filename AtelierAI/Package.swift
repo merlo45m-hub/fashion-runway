@@ -15,12 +15,16 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/RevenueCat/purchases-ios.git", from: "5.0.0"),
+        .package(url: "https://github.com/automerge/automerge-swift.git", from: "2.0.0"),
+        .package(url: "https://github.com/apple/swift-collections.git", from: "1.0.0"),
     ],
     targets: [
         .target(
             name: "AtelierAI",
             dependencies: [
                 .product(name: "RevenueCat", package: "purchases-ios"),
+                .product(name: "Automerge", package: "automerge-swift"),
+                .product(name: "OrderedCollections", package: "swift-collections"),
             ],
             path: "AtelierAI",
             exclude: [
