@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Combine
+import PencilKit
 
 @MainActor
 final class AppEnvironment: ObservableObject {
@@ -33,6 +34,13 @@ final class AppEnvironment: ObservableObject {
             recentProjects.insert(project, at: 0)
             saveRecentProjects()
         }
+    }
+
+    func saveCurrentProject() {
+        guard let project = currentProject else { return }
+        project.updatedAt = Date()
+        canvasStore.generateThumbnail(from: PKCanvasView())
+        saveRecentProjects()
     }
 
     private func loadRecentProjects() {
