@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Combine
+import PencilKit
 
 @MainActor
 final class AIService: ObservableObject {
@@ -12,6 +13,7 @@ final class AIService: ObservableObject {
 
     private let baseURL = URL(string: "https://YOUR_GATEWAY_DOMAIN/api/v1")!
     private var cancellables = Set<AnyCancellable>()
+    private let session: URLSession
 
     struct AssistantMessage: Identifiable {
         let id = UUID()
@@ -19,6 +21,10 @@ final class AIService: ObservableObject {
         let isUser: Bool
         let timestamp: Date
         var generatedImages: [String]?
+    }
+
+    init(session: URLSession = .shared) {
+        self.session = session
     }
 
     func sendMessage(_ text: String, project: DesignProject) {
@@ -29,7 +35,6 @@ final class AIService: ObservableObject {
         )
         messages.append(userMessage)
 
-        // Process with on-device AI for design suggestions
         Task {
             await processDesignQuery(text, project: project)
         }
@@ -41,13 +46,11 @@ final class AIService: ObservableObject {
         generationProgress = 0
         error = nil
 
-        // Get current canvas image
         guard let canvasImage = getCanvasImage(from: project) else {
             handleError("No canvas content to generate from")
             return
         }
 
-        // Upload image and start generation job
         Task {
             await startGenerationJob(
                 task: task,
@@ -58,9 +61,6 @@ final class AIService: ObservableObject {
     }
 
     private func processDesignQuery(_ query: String, project: DesignProject) async {
-        // On-device AI processing for design assistance
-        // This would use Foundation Models or Core ML
-
         let response = await generateDesignSuggestion(for: query, project: project)
 
         let aiMessage = AssistantMessage(
@@ -72,8 +72,6 @@ final class AIService: ObservableObject {
     }
 
     private func generateDesignSuggestion(for query: String, project: DesignProject) async -> String {
-        // Placeholder for on-device AI
-        // In production, use Foundation Models framework
         return "I understand you're asking about \"\(query)\". As your design assistant, I can help with fabric suggestions, silhouette advice, color coordination, and technical specifications. What specific aspect would you like guidance on?"
     }
 
@@ -102,7 +100,6 @@ final class AIService: ObservableObject {
     }
 
     private func getCanvasImage(from project: DesignProject) -> UIImage? {
-        // Combine visible layers into a single image
         var combinedImage: UIImage?
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: project.canvasWidth, height: project.canvasHeight))
 
@@ -123,20 +120,16 @@ final class AIService: ObservableObject {
 
     private func startGenerationJob(task: String, prompt: String, image: UIImage) async {
         do {
-            // Upload image to storage
             let imageURL = try await uploadImage(image)
 
-            // Create generation job
             let job = try await createGenerationJob(
                 task: task,
                 prompt: prompt,
                 imageURL: imageURL
             )
 
-            // Poll for completion
             let resultURLs = try await pollJobCompletion(jobID: job.job_id)
 
-            // Add result to messages
             let aiMessage = AssistantMessage(
                 content: "Here's your generated \(task.replacingOccurrences(of: "_", with: " ")):",
                 isUser: false,
@@ -154,9 +147,14 @@ final class AIService: ObservableObject {
     }
 
     private func uploadImage(_ image: UIImage) async throws -> String {
-        // Upload to Supabase Storage or S3
-        // Placeholder implementation
-        return "https://storage.example.com/temp/image.png"
+        guard let imageData = image.jpegData(compressionQuality: 0.9) else {
+            throw AIError.uploadFailed("Failed to encode image")
+        }
+
+        let base64String = imageData.base64EncodedString()
+        let dataURL = "data:image/jpeg;base64,\(base64String)"
+
+        return dataURL
     }
 
     private func createGenerationJob(task: String, prompt: String, imageURL: String) async throws -> GenerationJobResponse {
@@ -170,13 +168,15 @@ final class AIService: ObservableObject {
         var urlRequest = URLRequest(url: baseURL.appendingPathComponent("generation/"))
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        urlRequest.setValue("Bearer \(getAuthToken())", forHTTPHeaderField: "Authorization")
         urlRequest.httpBody = try JSONEncoder().encode(request)
 
-        let (data, response) = try await URLSession.shared.data(for: urlRequest)
+        let (data, response) = try await session.data(for: urlRequest)
 
         guard let httpResponse = response as? HTTPURLResponse,
               (200...299).contains(httpResponse.statusCode) else {
-            throw AIError.serverError
+            let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
+            throw AIError.serverError("Server error: \(errorMessage)")
         }
 
         return try JSONDecoder().decode(GenerationJobResponse.self, from: data)
@@ -187,7 +187,7 @@ final class AIService: ObservableObject {
         var attempt = 0
 
         while attempt < maxAttempts {
-            try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+            try await Task.sleep(nanoseconds: 2_000_000_000)
             attempt += 1
 
             let job = try await getJobStatus(jobID: jobID)
@@ -211,15 +211,20 @@ final class AIService: ObservableObject {
     private func getJobStatus(jobID: UUID) async throws -> JobStatusResponse {
         var urlRequest = URLRequest(url: baseURL.appendingPathComponent("jobs/\(jobID)"))
         urlRequest.httpMethod = "GET"
+        urlRequest.setValue("Bearer \(getAuthToken())", forHTTPHeaderField: "Authorization")
 
-        let (data, response) = try await URLSession.shared.data(for: urlRequest)
+        let (data, response) = try await session.data(for: urlRequest)
 
         guard let httpResponse = response as? HTTPURLResponse,
               (200...299).contains(httpResponse.statusCode) else {
-            throw AIError.serverError
+            throw AIError.serverError("Failed to get job status")
         }
 
         return try JSONDecoder().decode(JobStatusResponse.self, from: data)
+    }
+
+    private func getAuthToken() -> String {
+        return "USER_AUTH_TOKEN"
     }
 
     private func handleError(_ message: String) {
@@ -243,6 +248,7 @@ struct GenerationRequest: Encodable {
 struct GenerationJobResponse: Decodable {
     let job_id: UUID
     let status: String
+    let created_at: String
 }
 
 struct JobStatusResponse: Decodable {
@@ -250,22 +256,27 @@ struct JobStatusResponse: Decodable {
     let status: String
     let result_urls: [String]
     let error: String?
+    let created_at: String
+    let updated_at: String
+    let completed_at: String?
 }
 
 enum AIError: LocalizedError {
-    case serverError
+    case serverError(String)
     case generationFailed(String)
     case cancelled
     case timeout
     case noCanvasContent
+    case uploadFailed(String)
 
     var errorDescription: String? {
         switch self {
-        case .serverError: return "Server error occurred"
+        case .serverError(let msg): return "Server error: \(msg)"
         case .generationFailed(let msg): return "Generation failed: \(msg)"
         case .cancelled: return "Generation was cancelled"
         case .timeout: return "Generation timed out"
         case .noCanvasContent: return "No canvas content available"
+        case .uploadFailed(let msg): return "Upload failed: \(msg)"
         }
     }
 }
