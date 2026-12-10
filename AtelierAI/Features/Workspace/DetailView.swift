@@ -9,6 +9,8 @@ struct DetailView: View {
         case studio = "Studio"
         case models = "Models"
         case fabrics = "Fabrics"
+        case mannequins = "3D Mannequin"
+        case store = "Store"
         case ai = "AI Assistant"
 
         var id: String { rawValue }
@@ -18,6 +20,8 @@ struct DetailView: View {
             case .studio: return "pencil.tip.crop.circle"
             case .models: return "figure.stand"
             case .fabrics: return "square.grid.2x2"
+            case .mannequins: return "cube.fill"
+            case .store: return "bag.fill"
             case .ai: return "sparkles"
             }
         }
@@ -25,7 +29,7 @@ struct DetailView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            DesignCanvasView(project: project)
+            MetalCanvasView(project: project)
                 .tabItem { Label(Tab.studio.rawValue, systemImage: Tab.studio.icon) }
                 .tag(Tab.studio)
 
@@ -36,6 +40,14 @@ struct DetailView: View {
             FabricLibraryView(project: project)
                 .tabItem { Label(Tab.fabrics.rawValue, systemImage: Tab.fabrics.icon) }
                 .tag(Tab.fabrics)
+
+            MannequinView()
+                .tabItem { Label(Tab.mannequins.rawValue, systemImage: Tab.mannequins.icon) }
+                .tag(Tab.mannequins)
+
+            StoreView()
+                .tabItem { Label(Tab.store.rawValue, systemImage: Tab.store.icon) }
+                .tag(Tab.store)
 
             DesignAssistantView(project: project)
                 .tabItem { Label(Tab.ai.rawValue, systemImage: Tab.ai.icon) }

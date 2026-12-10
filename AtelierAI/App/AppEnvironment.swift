@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 import Combine
-import PencilKit
 import SwiftData
 
 @MainActor
@@ -9,11 +8,12 @@ final class AppEnvironment: ObservableObject {
     @Published var currentProject: DesignProject?
     @Published var recentProjects: [DesignProject] = []
 
-    let canvasStore = CanvasStore()
+    let canvasStore = MetalCanvasStore()
     let croquisLibrary = CroquisLibrary()
     let fabricLibrary = FabricLibrary()
     let aiService = AIService()
     let localPersistence = LocalPersistence.shared
+    let storeManager = StoreManager.shared
 
     init() {
         loadRecentProjects()

@@ -1,7 +1,83 @@
 import Foundation
 import SwiftUI
 import PDFKit
-import PencilKit
+import UIKit
+
+// MARK: - Stroke (for PDF rendering)
+
+struct Stroke: Codable {
+    var points: [StrokePoint] = []
+    var color: UIColor
+    var size: CGFloat
+    var opacity: CGFloat
+    var tool: String
+    var isComplete: Bool = false
+    var createdAt: Date = Date()
+
+    enum CodingKeys: String, CodingKey {
+        case points, color, size, opacity, tool, isComplete, createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        points = try container.decode([StrokePoint].self, forKey: .points)
+        let colorData = try container.decode(Data.self, forKey: .color)
+        color = try NSKeyedUnarchiver.unarchivedObject(ofClass: UIColor.self, from: colorData) ?? .black
+        size = try container.decode(CGFloat.self, forKey: .size)
+        opacity = try container.decode(CGFloat.self, forKey: .opacity)
+        tool = try container.decode(String.self, forKey: .tool)
+        isComplete = try container.decode(Bool.self, forKey: .isComplete)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(points, forKey: .points)
+        let colorData = try NSKeyedArchiver.archivedData(withRootObject: color, requiringSecureCoding: true)
+        try container.encode(colorData, forKey: .color)
+        try container.encode(size, forKey: .size)
+        try container.encode(opacity, forKey: .opacity)
+        try container.encode(tool, forKey: .tool)
+        try container.encode(isComplete, forKey: .isComplete)
+        try container.encode(createdAt, forKey: .createdAt)
+    }
+}
+
+struct StrokePoint: Codable {
+    let location: CGPoint
+    let pressure: CGFloat
+    let azimuth: CGFloat
+    let altitude: CGFloat
+    let timestamp: TimeInterval
+    var size: CGFloat = 1.0
+    var opacity: CGFloat = 1.0
+
+    enum CodingKeys: String, CodingKey {
+        case location, pressure, azimuth, altitude, timestamp, size, opacity
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        location = try container.decode(CGPoint.self, forKey: .location)
+        pressure = try container.decode(CGFloat.self, forKey: .pressure)
+        azimuth = try container.decode(CGFloat.self, forKey: .azimuth)
+        altitude = try container.decode(CGFloat.self, forKey: .altitude)
+        timestamp = try container.decode(TimeInterval.self, forKey: .timestamp)
+        size = try container.decode(CGFloat.self, forKey: .size)
+        opacity = try container.decode(CGFloat.self, forKey: .opacity)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(location, forKey: .location)
+        try container.encode(pressure, forKey: .pressure)
+        try container.encode(azimuth, forKey: .azimuth)
+        try container.encode(altitude, forKey: .altitude)
+        try container.encode(timestamp, forKey: .timestamp)
+        try container.encode(size, forKey: .size)
+        try container.encode(opacity, forKey: .opacity)
+    }
+}
 
 struct TechPackExporter {
     static func export(_ project: DesignProject, includeRenderings: Bool = true) -> Data? {
@@ -215,7 +291,7 @@ struct TechPackExporter {
             }
 
             xPos = margin
-            let strokes = (try? PKDrawing(data: layer.drawingData))?.strokes.count ?? 0
+            let strokes = layer.strokes.count
 
             let values = [
                 layer.name,
@@ -280,9 +356,9 @@ struct TechPackExporter {
                 let col = index % 4
                 let x = margin + CGFloat(col) * (thumbWidth + 10)
 
-                if let drawing = try? PKDrawing(data: layer.drawingData),
-                   !drawing.bounds.isEmpty {
-                    let image = drawing.image(from: drawing.bounds, scale: 2.0)
+                // Render layer from stroke data
+                if let image = renderLayer(layer, canvasSize: CGSize(width: project.canvasWidth, height: project.canvasHeight)),
+                   !layer.strokes.isEmpty {
                     let rect = CGRect(x: x, y: yPosition, width: thumbWidth, height: thumbHeight)
                     image.draw(in: rect)
 
@@ -635,17 +711,71 @@ struct TechPackExporter {
             context.fill(CGRect(origin: .zero, size: CGSize(width: project.canvasWidth, height: project.canvasHeight)))
 
             for layer in project.layers where layer.isVisible {
-                if let drawing = try? PKDrawing(data: layer.drawingData),
-                   !drawing.bounds.isEmpty {
-                    let image = drawing.image(from: drawing.bounds, scale: 1.0)
+                if let image = renderLayer(layer, canvasSize: CGSize(width: project.canvasWidth, height: project.canvasHeight)) {
                     image.draw(
                         in: CGRect(origin: .zero, size: CGSize(width: project.canvasWidth, height: project.canvasHeight)),
                         blendMode: layer.blendMode.cgBlendMode,
-                        alpha: layer.opacity
+                        alpha: CGFloat(layer.opacity)
                     )
                 }
             }
         }
+    }
+
+    private static func renderLayer(_ layer: CanvasLayer, canvasSize: CGSize) -> UIImage? {
+        guard !layer.strokes.isEmpty else { return nil }
+
+        let renderer = UIGraphicsImageRenderer(size: canvasSize)
+        return renderer.image { context in
+            let cgContext = context.cgContext
+            cgContext.setFillColor(UIColor.clear.cgColor)
+            cgContext.fill(CGRect(origin: .zero, size: canvasSize))
+
+            for strokeData in layer.strokes {
+                if let stroke = decodeStroke(strokeData) {
+                    drawStroke(stroke, in: cgContext)
+                }
+            }
+        }
+    }
+
+    private static func decodeStroke(_ data: Data) -> Stroke? {
+        return try? JSONDecoder().decode(Stroke.self, from: data)
+    }
+
+    private static func drawStroke(_ stroke: Stroke, in context: CGContext) {
+        guard stroke.points.count > 1 else { return }
+
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        stroke.color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+
+        context.setStrokeColor(UIColor(red: red, green: green, blue: blue, alpha: alpha * stroke.opacity).cgColor)
+        context.setLineWidth(stroke.size)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+
+        let path = CGMutablePath()
+        path.move(to: stroke.points[0].location)
+
+        for i in 1..<stroke.points.count {
+            let midPoint = CGPoint(
+                x: (stroke.points[i-1].location.x + stroke.points[i].location.x) / 2,
+                y: (stroke.points[i-1].location.y + stroke.points[i].location.y) / 2
+            )
+            path.addQuadCurve(to: midPoint, control: stroke.points[i-1].location)
+        }
+
+        if stroke.points.count > 2 {
+            let lastMidPoint = CGPoint(
+                x: (stroke.points[stroke.points.count-2].location.x + stroke.points[stroke.points.count-1].location.x) / 2,
+                y: (stroke.points[stroke.points.count-2].location.y + stroke.points[stroke.points.count-1].location.y) / 2
+            )
+            path.addLine(to: lastMidPoint)
+            path.addLine(to: stroke.points.last!.location)
+        }
+
+        context.addPath(path)
+        context.strokePath()
     }
 }
 

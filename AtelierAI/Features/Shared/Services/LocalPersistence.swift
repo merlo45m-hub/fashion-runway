@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 import SwiftData
-import PencilKit
 
 @Model
 final class LocalDesignProject {
@@ -53,7 +52,7 @@ final class LocalCanvasLayer {
     var layerOrder: Int
     var isVisible: Bool
     var opacity: Double
-    var drawingData: Data
+    var strokesData: Data
     var blendModeRaw: String
 
     var project: LocalDesignProject?
@@ -64,7 +63,7 @@ final class LocalCanvasLayer {
         self.layerOrder = 0
         self.isVisible = layer.isVisible
         self.opacity = layer.opacity
-        self.drawingData = layer.drawingData
+        self.strokesData = try! JSONEncoder().encode(layer.strokes)
         self.blendModeRaw = layer.blendMode.rawValue
         self.project = project
     }
@@ -73,8 +72,8 @@ final class LocalCanvasLayer {
         var layer = CanvasLayer(name: name)
         layer.id = id
         layer.isVisible = isVisible
-        layer.opacity = opacity
-        layer.drawingData = drawingData
+        layer.opacity = Float(opacity)
+        layer.strokes = (try? JSONDecoder().decode([Data].self, from: strokesData)) ?? []
         layer.blendMode = LayerBlendMode(rawValue: blendModeRaw) ?? .normal
         return layer
     }

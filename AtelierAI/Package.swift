@@ -13,11 +13,15 @@ let package = Package(
             targets: ["AtelierAI"]
         ),
     ],
-    dependencies: [],
+    dependencies: [
+        .package(url: "https://github.com/RevenueCat/purchases-ios.git", from: "5.0.0"),
+    ],
     targets: [
         .target(
             name: "AtelierAI",
-            dependencies: [],
+            dependencies: [
+                .product(name: "RevenueCat", package: "purchases-ios"),
+            ],
             path: "AtelierAI",
             exclude: [
                 "Assets.xcassets",
