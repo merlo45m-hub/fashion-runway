@@ -1,0 +1,659 @@
+import Foundation
+import SwiftUI
+import PDFKit
+import PencilKit
+
+struct TechPackExporter {
+    static func export(_ project: DesignProject, includeRenderings: Bool = true) -> Data? {
+        let pdfMetaData = [
+            kCGPDFContextCreator: "AtelierAI",
+            kCGPDFContextAuthor: "Fashion Designer",
+            kCGPDFContextTitle: "Tech Pack: \(project.name)",
+        ]
+
+        let format = UIGraphicsPDFRendererFormat()
+        format.documentInfo = pdfMetaData as [String: Any]
+
+        let pageWidth = 612.0  // 8.5 inches at 72 DPI
+        let pageHeight = 792.0 // 11 inches at 72 DPI
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight), format: format)
+
+        return renderer.pdfData { context in
+            var yPosition: CGFloat = 40
+            let margin: CGFloat = 40
+            let contentWidth = pageWidth - 2 * margin
+
+            // Cover Page
+            drawCoverPage(context: context, project: project, pageWidth: pageWidth, pageHeight: pageHeight, margin: margin, yPosition: &yPosition)
+
+            // Design Overview
+            context.beginPage()
+            yPosition = 40
+            drawDesignOverview(context: context, project: project, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+
+            // Technical Drawings
+            if includeRenderings {
+                context.beginPage()
+                yPosition = 40
+                drawTechnicalDrawings(context: context, project: project, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+            }
+
+            // Fabric & Material Specifications
+            context.beginPage()
+            yPosition = 40
+            drawFabricSpecs(context: context, project: project, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+
+            // Construction Details
+            context.beginPage()
+            yPosition = 40
+            drawConstructionDetails(context: context, project: project, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+
+            // Measurements
+            context.beginPage()
+            yPosition = 40
+            drawMeasurements(context: context, project: project, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+
+            // Bill of Materials
+            context.beginPage()
+            yPosition = 40
+            drawBillOfMaterials(context: context, project: project, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+        }
+    }
+
+    private static func drawCoverPage(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        pageWidth: CGFloat,
+        pageHeight: CGFloat,
+        margin: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        let titleFont = UIFont.systemFont(ofSize: 36, weight: .bold)
+        let subtitleFont = UIFont.systemFont(ofSize: 18, weight: .medium)
+        let bodyFont = UIFont.systemFont(ofSize: 14)
+        let textColor = UIColor.label
+
+        // Title
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: titleFont,
+            .foregroundColor: textColor
+        ]
+        let titleString = NSAttributedString(string: "TECH PACK", attributes: titleAttrs)
+        titleString.draw(at: CGPoint(x: margin, y: yPosition))
+        yPosition += 50
+
+        // Project Name
+        let nameAttrs: [NSAttributedString.Key: Any] = [
+            .font: subtitleFont,
+            .foregroundColor: textColor
+        ]
+        let nameString = NSAttributedString(string: project.name, attributes: nameAttrs)
+        nameString.draw(at: CGPoint(x: margin, y: yPosition))
+        yPosition += 40
+
+        // Divider
+        context.cgContext.setStrokeColor(UIColor.separator.cgColor)
+        context.cgContext.setLineWidth(1)
+        context.cgContext.move(to: CGPoint(x: margin, y: yPosition))
+        context.cgContext.addLine(to: CGPoint(x: pageWidth - margin, y: yPosition))
+        context.cgContext.strokePath()
+        yPosition += 30
+
+        // Details
+        let details = [
+            ("Date", DateFormatter.techPackDate.string(from: project.createdAt)),
+            ("Canvas Size", "\(Int(project.canvasWidth)) × \(Int(project.canvasHeight)) px"),
+            ("Layers", "\(project.layers.count)"),
+            ("Version", "1.0"),
+        ]
+
+        for (label, value) in details {
+            let labelAttrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 12, weight: .semibold),
+                .foregroundColor: UIColor.secondaryLabel
+            ]
+            let valueAttrs: [NSAttributedString.Key: Any] = [
+                .font: bodyFont,
+                .foregroundColor: textColor
+            ]
+
+            let labelString = NSAttributedString(string: "\(label): ", attributes: labelAttrs)
+            let valueString = NSAttributedString(string: value, attributes: valueAttrs)
+
+            let combined = NSMutableAttributedString()
+            combined.append(labelString)
+            combined.append(valueString)
+            combined.draw(at: CGPoint(x: margin, y: yPosition))
+            yPosition += 24
+        }
+
+        // Thumbnail
+        if let thumbnailData = project.thumbnailData,
+           let image = UIImage(data: thumbnailData) {
+            yPosition += 40
+            let thumbSize = CGSize(width: 300, height: 400)
+            let thumbRect = CGRect(
+                x: (pageWidth - thumbSize.width) / 2,
+                y: yPosition,
+                width: thumbSize.width,
+                height: thumbSize.height
+            )
+            image.draw(in: thumbRect)
+        }
+    }
+
+    private static func drawDesignOverview(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        drawSectionHeader("DESIGN OVERVIEW", context: context, margin: margin, yPosition: &yPosition)
+
+        let bodyFont = UIFont.systemFont(ofSize: 12)
+        let textColor = UIColor.label
+
+        if !project.description.isEmpty {
+            let descAttrs: [NSAttributedString.Key: Any] = [
+                .font: bodyFont,
+                .foregroundColor: textColor
+            ]
+            let descString = NSAttributedString(string: project.description, attributes: descAttrs)
+            let rect = CGRect(x: margin, y: yPosition, width: contentWidth, height: 100)
+            descString.draw(in: rect)
+            yPosition += 120
+        }
+
+        // Layer breakdown
+        drawLayerTable(context: context, project: project, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+    }
+
+    private static func drawLayerTable(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        let headerFont = UIFont.systemFont(ofSize: 10, weight: .semibold)
+        let cellFont = UIFont.systemFont(ofSize: 9)
+        let headerColor = UIColor.secondaryLabel
+        let textColor = UIColor.label
+
+        let columns = [
+            ("Layer", 0.3),
+            ("Visible", 0.1),
+            ("Opacity", 0.1),
+            ("Blend Mode", 0.2),
+            ("Strokes", 0.15),
+        ]
+
+        let colWidths = columns.map { contentWidth * $0.1 }
+        var xPos = margin
+
+        // Header
+        context.cgContext.setFillColor(UIColor.systemGray5.cgColor)
+        context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 24))
+
+        for (index, (title, _)) in columns.enumerated() {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: headerFont,
+                .foregroundColor: headerColor
+            ]
+            let string = NSAttributedString(string: title, attributes: attrs)
+            string.draw(at: CGPoint(x: xPos + 4, y: yPosition + 4))
+            xPos += colWidths[index]
+        }
+        yPosition += 24
+
+        // Rows
+        for (rowIndex, layer) in project.layers.enumerated() {
+            if rowIndex % 2 == 0 {
+                context.cgContext.setFillColor(UIColor.systemGray6.cgColor)
+                context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 20))
+            }
+
+            xPos = margin
+            let strokes = (try? PKDrawing(data: layer.drawingData))?.strokes.count ?? 0
+
+            let values = [
+                layer.name,
+                layer.isVisible ? "Yes" : "No",
+                "\(Int(layer.opacity * 100))%",
+                layer.blendMode.rawValue.capitalized,
+                "\(strokes)"
+            ]
+
+            for (index, value) in values.enumerated() {
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: cellFont,
+                    .foregroundColor: textColor
+                ]
+                let string = NSAttributedString(string: value, attributes: attrs)
+                string.draw(at: CGPoint(x: xPos + 4, y: yPosition + 2))
+                xPos += colWidths[index]
+            }
+            yPosition += 20
+        }
+
+        yPosition += 20
+    }
+
+    private static func drawTechnicalDrawings(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        drawSectionHeader("TECHNICAL DRAWINGS", context: context, margin: margin, yPosition: &yPosition)
+
+        let drawingWidth = contentWidth * 0.9
+        let drawingHeight = drawingWidth * 1.33
+
+        // Combined rendering of all visible layers
+        if let combinedImage = renderCombinedLayers(project) {
+            let aspect = combinedImage.size.width / combinedImage.size.height
+            let fittedHeight = drawingWidth / aspect
+            let drawRect = CGRect(
+                x: margin + (contentWidth - drawingWidth) / 2,
+                y: yPosition,
+                width: drawingWidth,
+                height: min(fittedHeight, drawingHeight)
+            )
+            combinedImage.draw(in: drawRect)
+            yPosition += drawRect.height + 20
+        }
+
+        // Individual layer views
+        let visibleLayers = project.layers.filter { $0.isVisible }
+        if visibleLayers.count > 1 {
+            let thumbWidth = (contentWidth - 30) / 4
+            let thumbHeight = thumbWidth * 1.33
+
+            for (index, layer) in visibleLayers.enumerated() {
+                if index % 4 == 0 && index > 0 {
+                    yPosition += thumbHeight + 10
+                }
+
+                let col = index % 4
+                let x = margin + CGFloat(col) * (thumbWidth + 10)
+
+                if let drawing = try? PKDrawing(data: layer.drawingData),
+                   !drawing.bounds.isEmpty {
+                    let image = drawing.image(from: drawing.bounds, scale: 2.0)
+                    let rect = CGRect(x: x, y: yPosition, width: thumbWidth, height: thumbHeight)
+                    image.draw(in: rect)
+
+                    // Label
+                    let attrs: [NSAttributedString.Key: Any] = [
+                        .font: UIFont.systemFont(ofSize: 8),
+                        .foregroundColor: UIColor.secondaryLabel
+                    ]
+                    let string = NSAttributedString(string: layer.name, attributes: attrs)
+                    string.draw(at: CGPoint(x: x, y: yPosition + thumbHeight + 2))
+                }
+            }
+            yPosition += thumbHeight + 30
+        }
+    }
+
+    private static func drawFabricSpecs(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        drawSectionHeader("FABRIC & MATERIAL SPECIFICATIONS", context: context, margin: margin, yPosition: &yPosition)
+
+        // Placeholder for fabric assignments per layer/region
+        let bodyFont = UIFont.systemFont(ofSize: 11)
+        let textColor = UIColor.label
+
+        let note = "Fabric assignments are defined per design region. Attach fabric swatches to layers in the AtelierAI app for automatic inclusion."
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: bodyFont,
+            .foregroundColor: UIColor.secondaryLabel
+        ]
+        let string = NSAttributedString(string: note, attributes: attrs)
+        let rect = CGRect(x: margin, y: yPosition, width: contentWidth, height: 60)
+        string.draw(in: rect)
+        yPosition += 80
+
+        // Fabric table template
+        drawFabricTableTemplate(context: context, margin: margin, contentWidth: contentWidth, yPosition: &yPosition)
+    }
+
+    private static func drawFabricTableTemplate(
+        context: UIGraphicsPDFRendererContext,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        let headerFont = UIFont.systemFont(ofSize: 10, weight: .semibold)
+        let cellFont = UIFont.systemFont(ofSize: 9)
+        let headerColor = UIColor.secondaryLabel
+        let textColor = UIColor.label
+
+        let columns = [
+            ("Region / Layer", 0.3),
+            ("Fabric Name", 0.2),
+            ("Composition", 0.15),
+            ("Weight (gsm)", 0.1),
+            ("Color", 0.1),
+            ("Supplier", 0.15),
+        ]
+
+        let colWidths = columns.map { contentWidth * $0.1 }
+        var xPos = margin
+
+        // Header
+        context.cgContext.setFillColor(UIColor.systemGray5.cgColor)
+        context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 24))
+
+        for (index, (title, _)) in columns.enumerated() {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: headerFont,
+                .foregroundColor: headerColor
+            ]
+            let string = NSAttributedString(string: title, attributes: attrs)
+            string.draw(at: CGPoint(x: xPos + 4, y: yPosition + 4))
+            xPos += colWidths[index]
+        }
+        yPosition += 24
+
+        // Empty rows for manual entry
+        for row in 0..<6 {
+            if row % 2 == 0 {
+                context.cgContext.setFillColor(UIColor.systemGray6.cgColor)
+                context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 28))
+            }
+
+            xPos = margin
+            for (index, _) in columns.enumerated() {
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: cellFont,
+                    .foregroundColor: textColor
+                ]
+                let string = NSAttributedString(string: "", attributes: attrs)
+                string.draw(at: CGPoint(x: xPos + 4, y: yPosition + 6))
+                xPos += colWidths[index]
+            }
+            yPosition += 28
+        }
+
+        yPosition += 20
+    }
+
+    private static func drawConstructionDetails(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        drawSectionHeader("CONSTRUCTION DETAILS", context: context, margin: margin, yPosition: &yPosition)
+
+        let details = [
+            ("Seam Type", "Specify per seam"),
+            ("Stitch Type", "Specify per seam"),
+            ("Stitch Length", "mm"),
+            ("Thread Type", ""),
+            ("Thread Color", ""),
+            ("Seam Allowance", "cm"),
+            ("Hem Type", ""),
+            ("Hem Width", "cm"),
+            ("Lining", "Yes / No"),
+            ("Interfacing", "Specify areas"),
+            ("Closure Type", "Zipper / Buttons / Snaps / Hooks"),
+            ("Closure Specs", ""),
+            ("Labels", "Main / Care / Size / Brand"),
+            ("Packaging", ""),
+        ]
+
+        let labelFont = UIFont.systemFont(ofSize: 11, weight: .medium)
+        let valueFont = UIFont.systemFont(ofSize: 11)
+        let labelColor = UIColor.secondaryLabel
+        let textColor = UIColor.label
+
+        for (label, placeholder) in details {
+            let labelAttrs: [NSAttributedString.Key: Any] = [
+                .font: labelFont,
+                .foregroundColor: labelColor
+            ]
+            let valueAttrs: [NSAttributedString.Key: Any] = [
+                .font: valueFont,
+                .foregroundColor: textColor
+            ]
+
+            let labelString = NSAttributedString(string: "\(label): ", attributes: labelAttrs)
+            let valueString = NSAttributedString(string: placeholder, attributes: valueAttrs)
+
+            let combined = NSMutableAttributedString()
+            combined.append(labelString)
+            combined.append(valueString)
+
+            let rect = CGRect(x: margin, y: yPosition, width: contentWidth, height: 24)
+            combined.draw(in: rect)
+
+            // Underline for fill-in
+            context.cgContext.setStrokeColor(UIColor.separator.cgColor)
+            context.cgContext.setLineWidth(0.5)
+            let underlineX = margin + labelString.size().width
+            let underlineWidth = contentWidth - labelString.size().width - 20
+            context.cgContext.move(to: CGPoint(x: underlineX, y: yPosition + 20))
+            context.cgContext.addLine(to: CGPoint(x: underlineX + underlineWidth, y: yPosition + 20))
+            context.cgContext.strokePath()
+
+            yPosition += 28
+        }
+    }
+
+    private static func drawMeasurements(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        drawSectionHeader("MEASUREMENTS SPECIFICATION", context: context, margin: margin, yPosition: &yPosition)
+
+        let measurements = [
+            ("POM Code", "Description", "Sample Size", "Tolerance"),
+            ("1", "Full Length (HPS to Hem)", "", "±0.5 cm"),
+            ("2", "Chest Width (1\" below armhole)", "", "±0.5 cm"),
+            ("3", "Waist Width", "", "±0.5 cm"),
+            ("4", "Hip Width", "", "±0.5 cm"),
+            ("5", "Shoulder Width", "", "±0.3 cm"),
+            ("6", "Sleeve Length (CBN to cuff)", "", "±0.5 cm"),
+            ("7", "Sleeve Opening", "", "±0.3 cm"),
+            ("8", "Armhole Depth", "", "±0.3 cm"),
+            ("9", "Neck Width", "", "±0.3 cm"),
+            ("10", "Neck Drop (Front)", "", "±0.3 cm"),
+            ("11", "Neck Drop (Back)", "", "±0.3 cm"),
+            ("12", "Across Shoulder", "", "±0.3 cm"),
+            ("13", "Bicep Width", "", "±0.3 cm"),
+            ("14", "Elbow Width", "", "±0.3 cm"),
+            ("15", "Wrist Width", "", "±0.3 cm"),
+        ]
+
+        let headerFont = UIFont.systemFont(ofSize: 9, weight: .semibold)
+        let cellFont = UIFont.systemFont(ofSize: 9)
+        let headerColor = UIColor.secondaryLabel
+        let textColor = UIColor.label
+
+        let colWidths = [contentWidth * 0.1, contentWidth * 0.4, contentWidth * 0.2, contentWidth * 0.2]
+
+        // Header
+        context.cgContext.setFillColor(UIColor.systemGray5.cgColor)
+        context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 24))
+
+        var xPos = margin
+        let headers = measurements[0]
+        for (index, title) in [headers.0, headers.1, headers.2, headers.3].enumerated() {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: headerFont,
+                .foregroundColor: headerColor
+            ]
+            let string = NSAttributedString(string: title, attributes: attrs)
+            string.draw(at: CGPoint(x: xPos + 4, y: yPosition + 4))
+            xPos += colWidths[index]
+        }
+        yPosition += 24
+
+        // Rows
+        for (rowIndex, row) in measurements.dropFirst().enumerated() {
+            if rowIndex % 2 == 0 {
+                context.cgContext.setFillColor(UIColor.systemGray6.cgColor)
+                context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 22))
+            }
+
+            xPos = margin
+            let values = [row.0, row.1, row.2, row.3]
+
+            for (index, value) in values.enumerated() {
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: cellFont,
+                    .foregroundColor: textColor
+                ]
+                let string = NSAttributedString(string: value, attributes: attrs)
+                string.draw(at: CGPoint(x: xPos + 4, y: yPosition + 4))
+                xPos += colWidths[index]
+            }
+            yPosition += 22
+        }
+    }
+
+    private static func drawBillOfMaterials(
+        context: UIGraphicsPDFRendererContext,
+        project: DesignProject,
+        margin: CGFloat,
+        contentWidth: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        drawSectionHeader("BILL OF MATERIALS (BOM)", context: context, margin: margin, yPosition: &yPosition)
+
+        let bomItems = [
+            ("Item", "Description", "Material / Fabric", "Qty", "Unit", "Supplier", "Cost", "Total"),
+            ("1", "Main Fabric", "", "", "m", "", "", ""),
+            ("2", "Lining Fabric", "", "", "m", "", "", ""),
+            ("3", "Interfacing", "", "", "m", "", "", ""),
+            ("4", "Thread", "", "", "cones", "", "", ""),
+            ("5", "Zipper", "", "", "pcs", "", "", ""),
+            ("6", "Buttons", "", "", "pcs", "", "", ""),
+            ("7", "Labels (Main)", "", "", "pcs", "", "", ""),
+            ("8", "Labels (Care)", "", "", "pcs", "", "", ""),
+            ("9", "Labels (Size)", "", "", "pcs", "", "", ""),
+            ("10", "Packaging", "", "", "pcs", "", "", ""),
+        ]
+
+        let headerFont = UIFont.systemFont(ofSize: 8, weight: .semibold)
+        let cellFont = UIFont.systemFont(ofSize: 8)
+        let headerColor = UIColor.secondaryLabel
+        let textColor = UIColor.label
+
+        let colWidths = [
+            contentWidth * 0.05,  // Item
+            contentWidth * 0.20,  // Description
+            contentWidth * 0.20,  // Material
+            contentWidth * 0.08,  // Qty
+            contentWidth * 0.08,  // Unit
+            contentWidth * 0.15,  // Supplier
+            contentWidth * 0.12,  // Cost
+            contentWidth * 0.12,  // Total
+        ]
+
+        // Header
+        context.cgContext.setFillColor(UIColor.systemGray5.cgColor)
+        context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 22))
+
+        var xPos = margin
+        for (index, title) in bomItems[0].enumerated() {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: headerFont,
+                .foregroundColor: headerColor
+            ]
+            let string = NSAttributedString(string: title, attributes: attrs)
+            string.draw(at: CGPoint(x: xPos + 2, y: yPosition + 3))
+            xPos += colWidths[index]
+        }
+        yPosition += 22
+
+        // Rows
+        for (rowIndex, row) in bomItems.dropFirst().enumerated() {
+            if rowIndex % 2 == 0 {
+                context.cgContext.setFillColor(UIColor.systemGray6.cgColor)
+                context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 22))
+            }
+
+            xPos = margin
+            let values = [row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7]
+
+            for (index, value) in values.enumerated() {
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: cellFont,
+                    .foregroundColor: textColor
+                ]
+                let string = NSAttributedString(string: value, attributes: attrs)
+                string.draw(at: CGPoint(x: xPos + 2, y: yPosition + 3))
+                xPos += colWidths[index]
+            }
+            yPosition += 22
+        }
+    }
+
+    private static func drawSectionHeader(
+        _ title: String,
+        context: UIGraphicsPDFRendererContext,
+        margin: CGFloat,
+        yPosition: inout CGFloat
+    ) {
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 18, weight: .bold),
+            .foregroundColor: UIColor.label
+        ]
+        let string = NSAttributedString(string: title, attributes: attrs)
+        string.draw(at: CGPoint(x: margin, y: yPosition))
+        yPosition += 30
+
+        // Divider line
+        context.cgContext.setStrokeColor(UIColor.label.cgColor)
+        context.cgContext.setLineWidth(1.5)
+        context.cgContext.move(to: CGPoint(x: margin, y: yPosition))
+        context.cgContext.addLine(to: CGPoint(x: margin + 200, y: yPosition))
+        context.cgContext.strokePath()
+        yPosition += 20
+    }
+
+    private static func renderCombinedLayers(_ project: DesignProject) -> UIImage? {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: project.canvasWidth, height: project.canvasHeight))
+
+        return renderer.image { context in
+            UIColor.systemBackground.setFill()
+            context.fill(CGRect(origin: .zero, size: CGSize(width: project.canvasWidth, height: project.canvasHeight)))
+
+            for layer in project.layers where layer.isVisible {
+                if let drawing = try? PKDrawing(data: layer.drawingData),
+                   !drawing.bounds.isEmpty {
+                    let image = drawing.image(from: drawing.bounds, scale: 1.0)
+                    image.draw(
+                        in: CGRect(origin: .zero, size: CGSize(width: project.canvasWidth, height: project.canvasHeight)),
+                        blendMode: layer.blendMode.cgBlendMode,
+                        alpha: layer.opacity
+                    )
+                }
+            }
+        }
+    }
+}
+
+extension DateFormatter {
+    static let techPackDate: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter
+    }()
+}
