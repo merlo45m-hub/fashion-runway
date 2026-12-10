@@ -7,3 +7,9 @@ python-multipart
 supabase
 python-jose[cryptography]
 passlib[bcrypt]
+
+# Testing
+pytest
+pytest-asyncio
+pytest-cov
+httpx
