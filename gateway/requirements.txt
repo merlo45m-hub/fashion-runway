@@ -7,9 +7,15 @@ python-multipart
 supabase
 python-jose[cryptography]
 passlib[bcrypt]
+python-dotenv
 
 # Testing
 pytest
 pytest-asyncio
 pytest-cov
 httpx
+
+# Development
+ruff
+black
+mypy
