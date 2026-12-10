@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Combine
 import PencilKit
+import SwiftData
 
 @MainActor
 final class AppEnvironment: ObservableObject {
@@ -15,6 +16,7 @@ final class AppEnvironment: ObservableObject {
     let fabricLibrary = FabricLibrary()
     let aiService = AIService()
     let syncService = SyncService()
+    let localPersistence = LocalPersistence.shared
 
     init() {
         loadRecentProjects()
@@ -39,14 +41,42 @@ final class AppEnvironment: ObservableObject {
     func saveCurrentProject() {
         guard let project = currentProject else { return }
         project.updatedAt = Date()
-        canvasStore.generateThumbnail(from: PKCanvasView())
+        do {
+            try localPersistence.saveProject(project)
+        } catch {
+            print("Failed to save project: \(error)")
+        }
         saveRecentProjects()
+    }
+
+    func loadAllProjects() -> [DesignProject] {
+        do {
+            return try localPersistence.loadAllProjects()
+        } catch {
+            print("Failed to load projects: \(error)")
+            return []
+        }
+    }
+
+    func deleteProject(_ project: DesignProject) {
+        do {
+            try localPersistence.deleteProject(id: project.id)
+            recentProjects.removeAll { $0.id == project.id }
+            if currentProject?.id == project.id {
+                currentProject = recentProjects.first
+            }
+            saveRecentProjects()
+        } catch {
+            print("Failed to delete project: \(error)")
+        }
     }
 
     private func loadRecentProjects() {
         if let data = UserDefaults.standard.data(forKey: "recentProjects"),
            let projects = try? JSONDecoder().decode([DesignProject].self, from: data) {
             recentProjects = projects
+        } else {
+            recentProjects = loadAllProjects()
         }
     }
 
