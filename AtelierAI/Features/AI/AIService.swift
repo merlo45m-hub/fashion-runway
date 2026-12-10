@@ -23,6 +23,33 @@ final class AIService: ObservableObject {
         var generatedImages: [String]?
     }
 
+    enum GenerationTask: String, CaseIterable, Identifiable {
+        case sketchToRender = "sketch_to_render"
+        case printGeneration = "print_generation"
+        case recolor = "recolor"
+        case modelPreview = "model_preview"
+
+        var id: String { rawValue }
+
+        var displayName: String {
+            switch self {
+            case .sketchToRender: return "Sketch to Render"
+            case .printGeneration: return "Generate Print"
+            case .recolor: return "Recolor Design"
+            case .modelPreview: return "Model Preview"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .sketchToRender: return "wand.and.stars"
+            case .printGeneration: return "square.grid.2x2"
+            case .recolor: return "paintpalette"
+            case .modelPreview: return "figure.stand"
+            }
+        }
+    }
+
     init(session: URLSession = .shared) {
         self.session = session
     }
