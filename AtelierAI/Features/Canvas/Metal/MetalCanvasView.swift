@@ -8,11 +8,16 @@ struct MetalCanvasView: View {
     @EnvironmentObject var environment: AppEnvironment
     let project: DesignProject
     @StateObject private var renderer = MetalCanvasRenderer.shared
-    @StateObject private var canvasStore = MetalMetalCanvasStore()
+    @StateObject private var canvasStore = MetalCanvasStore()
     @State private var showingLayerPanel = true
     @State private var showingBrushPanel = false
     @State private var showingColorPicker = false
     @State private var lastPanLocation: CGPoint = .zero
+    @State private var isDrawing = false
+    @State private var currentStrokePoints: [CGPoint] = []
+
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) var voiceOverEnabled
 
     var body: some View {
         GeometryReader { geometry in
@@ -22,6 +27,34 @@ struct MetalCanvasView: View {
                     canvasStore: canvasStore,
                     geometry: geometry
                 )
+                .accessibilityCanvasElement(
+                    label: "Design canvas, \(Int(project.canvasWidth)) by \(Int(project.canvasHeight)) points",
+                    hint: voiceOverEnabled ?
+                        "Use two-finger drag to pan, pinch to zoom. Double tap to start drawing at center. Use rotor for layer navigation." :
+                        "Drag to draw, pinch to zoom, two-finger drag to pan"
+                )
+                .accessibilityAddTraits([.allowsDirectInteraction])
+                .accessibilityAction(named: "Start Drawing at Center") {
+                    startDrawingAtCenter(geometry: geometry)
+                }
+                .accessibilityAction(named: "Stop Drawing") {
+                    stopDrawing()
+                }
+                .accessibilityAction(named: "Zoom In") {
+                    renderer.updateZoom(min(20.0, renderer.zoomScale + 0.5))
+                }
+                .accessibilityAction(named: "Zoom Out") {
+                    renderer.updateZoom(max(0.1, renderer.zoomScale - 0.5))
+                }
+                .accessibilityAction(named: "Reset View") {
+                    renderer.resetView()
+                }
+                .accessibilityAction(named: "Select Next Layer") {
+                    selectNextLayer()
+                }
+                .accessibilityAction(named: "Select Previous Layer") {
+                    selectPreviousLayer()
+                }
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { value in
@@ -38,10 +71,13 @@ struct MetalCanvasView: View {
                         }
                         .onEnded { _ in }
                 )
+                .accessibilityElement(children: .ignore)
+                .accessibilityNavigationStyle(.combined)
 
                 if showingLayerPanel {
                     LayerPanelView(canvasStore: canvasStore)
                         .transition(.move(edge: .leading))
+                        .accessibleAnimation()
                 }
 
                 VStack {
@@ -61,11 +97,13 @@ struct MetalCanvasView: View {
                 if showingBrushPanel {
                     MetalBrushPanelView(renderer: renderer)
                         .transition(.move(edge: .trailing))
+                        .accessibleAnimation()
                 }
 
                 if showingColorPicker {
                     MetalColorPickerView(renderer: renderer, isPresented: $showingColorPicker)
                         .transition(.opacity)
+                        .accessibleAnimation()
                 }
             }
         }
@@ -83,6 +121,45 @@ struct MetalCanvasView: View {
             MetalColorPickerView(renderer: renderer, isPresented: $showingColorPicker)
                 .presentationDetents([.medium])
         }
+        .accessibleColorDifferentiation()
+    }
+
+    private func startDrawingAtCenter(geometry: GeometryProxy) {
+        let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+        let canvasPoint = renderer.screenToCanvas(center)
+        renderer.startStroke(at: canvasPoint, pressure: 1.0, azimuth: 0, altitude: .pi / 2)
+        isDrawing = true
+        currentStrokePoints = [center]
+        AccessibilityHelper.announce("Started drawing at canvas center")
+    }
+
+    private func stopDrawing() {
+        if isDrawing, let layer = canvasStore.selectedLayer {
+            let center = CGPoint(x: UIScreen.main.bounds.width / 2, y: UIScreen.main.bounds.height / 2)
+            let canvasPoint = renderer.screenToCanvas(center)
+            renderer.endStroke(at: canvasPoint, pressure: 1.0)
+            renderer.commitStrokeToLayer(layer.id)
+            canvasStore.updateLayerDrawingMetal(layer, renderer: renderer)
+            isDrawing = false
+            currentStrokePoints = []
+            AccessibilityHelper.announce("Stroke committed to layer \(layer.name)")
+        }
+    }
+
+    private func selectNextLayer() {
+        guard let project = canvasStore.currentProject,
+              let currentIndex = project.layers.firstIndex(where: { $0.id == canvasStore.selectedLayerID }) else { return }
+        let nextIndex = min(currentIndex + 1, project.layers.count - 1)
+        canvasStore.selectLayer(project.layers[nextIndex])
+        AccessibilityHelper.announce("Selected layer: \(project.layers[nextIndex].name)")
+    }
+
+    private func selectPreviousLayer() {
+        guard let project = canvasStore.currentProject,
+              let currentIndex = project.layers.firstIndex(where: { $0.id == canvasStore.selectedLayerID }) else { return }
+        let prevIndex = max(currentIndex - 1, 0)
+        canvasStore.selectLayer(project.layers[prevIndex])
+        AccessibilityHelper.announce("Selected layer: \(project.layers[prevIndex].name)")
     }
 
     private func setupCanvas() {

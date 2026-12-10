@@ -1,0 +1,257 @@
+default_platform(:ios)
+
+platform :ios do
+  # ==========================================
+  # Configuration
+  # ==========================================
+  APP_IDENTIFIER = "com.atelierai.app"
+  TEAM_ID = ENV["APPLE_TEAM_ID"]
+  KEYCHAIN_NAME = "fastlane_tmp_keychain"
+  KEYCHAIN_PASSWORD = ENV["MATCH_PASSWORD"] || "temp_password"
+
+  # ==========================================
+  # Lanes
+  # ==========================================
+
+  desc "Setup certificates and provisioning profiles via match"
+  lane :setup_match do
+    create_keychain(
+      name: KEYCHAIN_NAME,
+      password: KEYCHAIN_PASSWORD,
+      default_keychain: true,
+      unlock: true,
+      timeout: 3600,
+      add_to_search_list: true
+    )
+
+    match(
+      type: "appstore",
+      app_identifier: APP_IDENTIFIER,
+      username: ENV["APPLE_ID"],
+      team_id: TEAM_ID,
+      keychain_name: KEYCHAIN_NAME,
+      keychain_password: KEYCHAIN_PASSWORD,
+      readonly: false,
+      force_for_new_devices: true
+    )
+
+    match(
+      type: "development",
+      app_identifier: APP_IDENTIFIER,
+      username: ENV["APPLE_ID"],
+      team_id: TEAM_ID,
+      keychain_name: KEYCHAIN_NAME,
+      keychain_password: KEYCHAIN_PASSWORD,
+      readonly: false
+    )
+  end
+
+  desc "Build and upload to TestFlight"
+  lane :beta do
+    setup_ci if ENV["CI"]
+
+    ensure_git_status_clean unless ENV["CI"]
+
+    increment_build_number(
+      build_number: latest_testflight_build_number(
+        app_identifier: APP_IDENTIFIER,
+        username: ENV["APPLE_ID"]
+      ) + 1
+    )
+
+    setup_match
+
+    gym(
+      scheme: "AtelierAI",
+      workspace: "AtelierAI.xcworkspace",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "./build",
+      output_name: "AtelierAI.ipa",
+      clean: true,
+      include_bitcode: false,
+      include_symbols: true,
+      export_options: {
+        provisioningProfiles: {
+          APP_IDENTIFIER => "match AppStore #{APP_IDENTIFIER}"
+        }
+      }
+    )
+
+    pilot(
+      app_identifier: APP_IDENTIFIER,
+      username: ENV["APPLE_ID"],
+      team_id: TEAM_ID,
+      skip_waiting_for_build_processing: true,
+      distribute_external: false,
+      notify_external_testers: false,
+      changelog: changelog_from_git_commits
+    )
+
+    clean_build_artifacts
+    notification(title: "AtelierAI", message: "Successfully uploaded to TestFlight!")
+  end
+
+  desc "Build for App Store release"
+  lane :release do
+    setup_ci if ENV["CI"]
+
+    ensure_git_status_clean
+
+    increment_version_number(
+      bump_type: "patch"
+    )
+
+    increment_build_number(
+      build_number: latest_testflight_build_number(
+        app_identifier: APP_IDENTIFIER,
+        username: ENV["APPLE_ID"]
+      ) + 1
+    )
+
+    setup_match
+
+    gym(
+      scheme: "AtelierAI",
+      workspace: "AtelierAI.xcworkspace",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "./build",
+      output_name: "AtelierAI.ipa",
+      clean: true,
+      include_bitcode: false,
+      include_symbols: true
+    )
+
+    deliver(
+      app_identifier: APP_IDENTIFIER,
+      username: ENV["APPLE_ID"],
+      team_id: TEAM_ID,
+      skip_metadata: false,
+      skip_screenshots: false,
+      skip_binary_upload: false,
+      force: true,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: true
+    )
+
+    clean_build_artifacts
+    add_git_tag(tag: "v#{lane_context[SharedValues::VERSION_NUMBER]}")
+    push_git_tags
+
+    notification(title: "AtelierAI", message: "Successfully submitted to App Store!")
+  end
+
+  desc "Run tests"
+  lane :test do
+    setup_ci if ENV["CI"]
+
+    scan(
+      scheme: "AtelierAI",
+      workspace: "AtelierAI.xcworkspace",
+      device: "iPhone 16 Pro",
+      clean: true,
+      code_coverage: true,
+      output_directory: "./test_output",
+      result_bundle: true
+    )
+  end
+
+  desc "Run SwiftLint"
+  lane :lint do
+    swiftlint(
+      mode: :lint,
+      config_file: "../AtelierAI/.swiftlint.yml",
+      path: "../AtelierAI",
+      output_file: "./swiftlint_result.json",
+      reporter: "json"
+    )
+  end
+
+  desc "Run SwiftFormat"
+  lane :format do
+    swiftformat(
+      path: "../AtelierAI",
+      config: "../AtelierAI/.swiftformat"
+    )
+  end
+
+  desc "Generate screenshots"
+  lane :screenshots do
+    capture_screenshots(
+      workspace: "AtelierAI.xcworkspace",
+      scheme: "AtelierAI",
+      devices: [
+        "iPhone 16 Pro",
+        "iPhone 16 Pro Max",
+        "iPad Pro (13-inch) (M4)",
+        "iPad Pro (11-inch) (M4)"
+      ],
+      languages: ["en-US", "es-ES", "fr-FR", "de-DE", "ja-JP", "ko-KR", "zh-Hans", "zh-Hant"],
+      output_directory: "./screenshots",
+      clear_previous_screenshots: true,
+      skip_open_summary: true
+    )
+  end
+
+  desc "Upload screenshots to App Store Connect"
+  lane :upload_screenshots do
+    deliver(
+      app_identifier: APP_IDENTIFIER,
+      username: ENV["APPLE_ID"],
+      team_id: TEAM_ID,
+      skip_metadata: true,
+      skip_binary_upload: true,
+      screenshots_path: "./screenshots"
+    )
+  end
+
+  desc "Setup development environment"
+  lane :setup_dev do
+    create_keychain(
+      name: KEYCHAIN_NAME,
+      password: KEYCHAIN_PASSWORD,
+      default_keychain: true,
+      unlock: true,
+      timeout: 3600,
+      add_to_search_list: true
+    )
+
+    match(
+      type: "development",
+      app_identifier: APP_IDENTIFIER,
+      username: ENV["APPLE_ID"],
+      team_id: TEAM_ID,
+      keychain_name: KEYCHAIN_NAME,
+      keychain_password: KEYCHAIN_PASSWORD,
+      readonly: true
+    )
+  end
+
+  # ==========================================
+  # Helper Methods
+  # ==========================================
+
+  private_lane :changelog_from_git_commits do
+    changelog = changelog_from_git_commits(
+      between: [last_git_tag, "HEAD"],
+      pretty: "- %s",
+      date_format: "short",
+      match_lightweight_tag: false,
+      merge_commit_filtering: "exclude_merges"
+    )
+    changelog || "No changes"
+  end
+
+  after_all do |lane|
+    if lane == :beta || lane == :release
+      delete_keychain(name: KEYCHAIN_NAME) if File.exist?(File.expand_path("~/Library/Keychains/#{KEYCHAIN_NAME}.keychain-db"))
+    end
+  end
+
+  error do |lane, exception|
+    delete_keychain(name: KEYCHAIN_NAME) if File.exist?(File.expand_path("~/Library/Keychains/#{KEYCHAIN_NAME}.keychain-db"))
+    notification(title: "AtelierAI Build Failed", message: exception.message)
+  end
+end

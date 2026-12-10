@@ -1,0 +1,48 @@
+app_identifier("com.atelierai.app")
+username(ENV["APPLE_ID"])
+team_id(ENV["APPLE_TEAM_ID"])
+
+# Metadata
+submission_information({
+  add_id_info_uses_idfa: false,
+  add_id_info_serves_ads: false,
+  add_id_info_tracks_action: false,
+  add_id_info_tracks_install: false,
+  add_id_info_limits_tracking: true,
+  export_compliance_encryption_updated: false,
+  export_compliance_uses_encryption: false,
+  export_compliance_is_exempt: true,
+  content_rights_contains_third_party_content: false,
+  content_rights_has_rights: true
+})
+
+# Review info
+review_information({
+  first_name: "AtelierAI",
+  last_name: "Team",
+  phone_number: "+1-555-0123",
+  email_address: "support@atelierai.app",
+  demo_user: "demo@atelierai.app",
+  demo_password: ENV["APP_STORE_DEMO_PASSWORD"],
+  notes: "AtelierAI is a native iOS fashion design studio. Test with Apple Pencil on iPad for best experience. Includes AR try-on (requires camera permission)."
+})
+
+# Automatic release
+automatic_release(true)
+
+# Phased release
+phased_release(true)
+
+# Skip screenshots if not provided
+skip_screenshots(false)
+skip_metadata(false)
+skip_binary_upload(false)
+
+# Precheck
+run_precheck_before_submit(true)
+
+# Languages
+languages(["en-US", "es-ES", "fr-FR", "de-DE", "ja-JP", "ko-KR", "zh-Hans", "zh-Hant"])
+
+# Default language
+default_language("en-US")

@@ -12,6 +12,7 @@ struct DetailView: View {
         case mannequins = "3D Mannequin"
         case store = "Store"
         case workspace = "Workspace"
+        case settings = "Settings"
         case ai = "AI Assistant"
 
         var id: String { rawValue }
@@ -24,6 +25,7 @@ struct DetailView: View {
             case .mannequins: return "cube.fill"
             case .store: return "bag.fill"
             case .workspace: return "person.3.sequence"
+            case .settings: return "gearshape.fill"
             case .ai: return "sparkles"
             }
         }
@@ -54,6 +56,10 @@ struct DetailView: View {
             WorkspaceView()
                 .tabItem { Label(Tab.workspace.rawValue, systemImage: Tab.workspace.icon) }
                 .tag(Tab.workspace)
+
+            TelemetrySettingsView()
+                .tabItem { Label(Tab.settings.rawValue, systemImage: Tab.settings.icon) }
+                .tag(Tab.settings)
 
             DesignAssistantView(project: project)
                 .tabItem { Label(Tab.ai.rawValue, systemImage: Tab.ai.icon) }

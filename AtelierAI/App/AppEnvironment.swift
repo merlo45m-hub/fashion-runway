@@ -15,6 +15,7 @@ final class AppEnvironment: ObservableObject {
     let localPersistence = LocalPersistence.shared
     let storeManager = StoreManager.shared
     let syncEngine = SyncEngine.shared
+    let telemetry = MetricKitService.shared
 
     init() {
         loadRecentProjects()

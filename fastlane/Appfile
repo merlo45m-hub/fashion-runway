@@ -1,0 +1,11 @@
+app_identifier("com.atelierai.app")
+apple_id(ENV["APPLE_ID"])
+team_id(ENV["APPLE_TEAM_ID"])
+team_name(ENV["APPLE_TEAM_NAME"])
+
+# For App Store Connect API (preferred over Apple ID)
+app_store_connect_api_key(
+  key_id: ENV["ASC_API_KEY_ID"],
+  issuer_id: ENV["ASC_API_ISSUER_ID"],
+  key_filepath: ENV["ASC_API_KEY_PATH"]
+)
