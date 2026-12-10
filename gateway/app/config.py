@@ -1,6 +1,13 @@
 from pydantic_settings import BaseSettings
 from typing import List
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load .env from gateway directory
+env_path = Path(__file__).parent.parent / ".env"
+if env_path.exists():
+    load_dotenv(env_path)
 
 
 class Settings(BaseSettings):
@@ -25,12 +32,16 @@ class Settings(BaseSettings):
     allowed_origins: List[str] = [
         "https://atelierai.app",
         "http://localhost:3000",
+        "http://localhost:8080",
+        "capacitor://localhost",
+        "ionic://localhost",
     ]
 
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
         case_sensitive = False
+        extra = "ignore"
 
 
 settings = Settings()
