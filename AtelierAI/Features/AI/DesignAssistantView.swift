@@ -4,9 +4,11 @@ struct DesignAssistantView: View {
     @EnvironmentObject var environment: AppEnvironment
     let project: DesignProject
     @StateObject private var assistant = DesignAssistant()
+    @StateObject private var onDeviceAI = OnDeviceAIService()
     @State private var messageText = ""
     @State private var showingGenerationOptions = false
     @State private var selectedTask: GenerationTask = .sketchToRender
+    @State private var showingOnDeviceAI = false
 
     enum GenerationTask: String, CaseIterable, Identifiable {
         case sketchToRender = "Sketch to Render"
@@ -36,6 +38,10 @@ struct DesignAssistantView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if onDeviceAI.isAvailable {
+                    OnDeviceAIStatusBar(onDeviceAI: onDeviceAI)
+                }
+
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 16) {
@@ -47,6 +53,11 @@ struct DesignAssistantView: View {
                             if assistant.isGenerating {
                                 GeneratingIndicatorView(task: assistant.currentTask)
                                     .id("generating")
+                            }
+
+                            if onDeviceAI.isProcessing {
+                                OnDeviceProcessingView()
+                                    .id("ondevice-processing")
                             }
                         }
                         .padding()
@@ -60,6 +71,10 @@ struct DesignAssistantView: View {
                             withAnimation {
                                 proxy.scrollTo("generating", anchor: .bottom)
                             }
+                        } else if onDeviceAI.isProcessing {
+                            withAnimation {
+                                proxy.scrollTo("ondevice-processing", anchor: .bottom)
+                            }
                         }
                     }
                 }
@@ -72,7 +87,9 @@ struct DesignAssistantView: View {
                         assistant.sendMessage(text, project: project)
                         messageText = ""
                     },
-                    onGenerate: { showingGenerationOptions = true }
+                    onGenerate: { showingGenerationOptions = true },
+                    onDeviceAI: onDeviceAI,
+                    project: project
                 )
             }
             .navigationTitle("AI Assistant")
@@ -85,6 +102,14 @@ struct DesignAssistantView: View {
                                 assistant.generateWithCurrentCanvas(task: task.apiTask, project: project)
                             }) {
                                 Label(task.rawValue, systemImage: task.icon)
+                            }
+                        }
+
+                        Divider()
+
+                        if onDeviceAI.isAvailable {
+                            Button(action: { showingOnDeviceAI = true }) {
+                                Label("On-Device AI Tools", systemImage: "cpu")
                             }
                         }
                     } label: {
@@ -101,7 +126,273 @@ struct DesignAssistantView: View {
                     }
                 )
             }
+            .sheet(isPresented: $showingOnDeviceAI) {
+                OnDeviceAIToolsView(onDeviceAI: onDeviceAI, project: project)
+            }
         }
+    }
+}
+
+struct OnDeviceAIStatusBar: View {
+    @ObservedObject var onDeviceAI: OnDeviceAIService
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "cpu.fill")
+                .font(.caption)
+                .foregroundStyle(.green)
+
+            Text("On-Device AI Available")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            Spacer()
+
+            if let error = onDeviceAI.lastError {
+                Text(error)
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.regularMaterial)
+    }
+}
+
+struct OnDeviceProcessingView: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "cpu")
+                .font(.title2)
+                .foregroundStyle(.orange)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Processing on device...")
+                    .font(.subheadline.weight(.medium))
+                Text("Using Foundation Models")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            ProgressView()
+                .controlSize(.small)
+
+            Spacer()
+        }
+        .padding()
+        .background(Color.orange.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+struct OnDeviceAIToolsView: View {
+    @ObservedObject var onDeviceAI: OnDeviceAIService
+    let project: DesignProject
+    @Environment(\.dismiss) var dismiss
+    @State private var selectedTool = 0
+    @State private var toolResponse = ""
+    @State private var isLoading = false
+
+    private let tools = [
+        ("Design Suggestion", "sparkles", "Ask for design advice"),
+        ("Technical Specs", "doc.text", "Generate tech pack specs"),
+        ("Color Analysis", "paintpalette", "Analyze color palette"),
+        ("Fabric Recommendation", "square.grid.2x2", "Get fabric suggestions"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker("Tool", selection: $selectedTool) {
+                    ForEach(0..<tools.count, id: \.self) { index in
+                        Label(tools[index].0, systemImage: tools[index].1)
+                            .tag(index)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(tools[selectedTool].2)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal)
+
+                        ToolInputView(
+                            tool: tools[selectedTool].0,
+                            onDeviceAI: onDeviceAI,
+                            project: project,
+                            response: $toolResponse,
+                            isLoading: $isLoading
+                        )
+                        .padding(.horizontal)
+
+                        if !toolResponse.isEmpty {
+                            ResponseView(response: toolResponse)
+                                .padding(.horizontal)
+                        }
+                    }
+                    .padding(.vertical)
+                }
+            }
+            .navigationTitle("On-Device AI Tools")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct ToolInputView: View {
+    let tool: String
+    @ObservedObject var onDeviceAI: OnDeviceAIService
+    let project: DesignProject
+    @Binding var response: String
+    @Binding var isLoading: Bool
+
+    @State private var query = ""
+    @State private var garmentType = "dress"
+    @State private var season = "Spring/Summer"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            switch tool {
+            case "Design Suggestion":
+                TextField("Ask for design advice...", text: $query, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(3...6)
+
+            case "Technical Specs":
+                Text("Generate technical specifications for the current project")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+            case "Color Analysis":
+                Text("Analyze the color palette from selected fabrics")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+            case "Fabric Recommendation":
+                HStack {
+                    TextField("Garment type", text: $garmentType)
+                        .textFieldStyle(.roundedBorder)
+
+                    Picker("Season", selection: $season) {
+                        Text("Spring/Summer").tag("Spring/Summer")
+                        Text("Fall/Winter").tag("Fall/Winter")
+                        Text("Resort").tag("Resort")
+                        Text("Pre-Fall").tag("Pre-Fall")
+                    }
+                    .pickerStyle(.menu)
+                }
+
+            default:
+                EmptyView()
+            }
+
+            Button(action: runTool) {
+                HStack {
+                    if isLoading {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    Text(isLoading ? "Processing..." : "Run \(tool)")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(isLoading || (tool == "Design Suggestion" && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+        }
+    }
+
+    private func runTool() {
+        isLoading = true
+        response = ""
+
+        Task {
+            let context = DesignContext(
+                projectName: project.name,
+                selectedCroquis: nil,
+                selectedFabrics: [],
+                layerCount: project.layers.count
+            )
+
+            let result: String
+            switch tool {
+            case "Design Suggestion":
+                result = await onDeviceAI.generateDesignSuggestion(for: query, context: context)
+            case "Technical Specs":
+                result = await onDeviceAI.generateTechnicalSpecs(for: project)
+            case "Color Analysis":
+                result = await onDeviceAI.analyzeColorPalette([])
+            case "Fabric Recommendation":
+                result = await onDeviceAI.suggestFabric(for: garmentType, season: season)
+            default:
+                result = "Unknown tool"
+            }
+
+            await MainActor.run {
+                response = result
+                isLoading = false
+            }
+        }
+    }
+}
+
+struct ResponseView: View {
+    let response: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Response")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            Text(response)
+                .font(.body)
+                .padding()
+                .background(Color.gray.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+}
+
+struct AssistantInputView: View {
+    @Binding var messageText: String
+    let onSend: (String) -> Void
+    let onGenerate: () -> Void
+    @ObservedObject var onDeviceAI: OnDeviceAIService
+    let project: DesignProject
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onGenerate) {
+                Image(systemName: "sparkles")
+                    .font(.title2)
+            }
+            .buttonStyle(.bordered)
+            .help("Generate from canvas")
+
+            TextField("Ask AtelierAI...", text: $messageText, axis: .vertical)
+                .textFieldStyle(.roundedBorder)
+                .lineLimit(1...5)
+
+            Button(action: { onSend(messageText) }) {
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.title2)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .padding()
+        .background(.regularMaterial)
     }
 }
 
@@ -200,36 +491,6 @@ struct GeneratingIndicatorView: View {
         .padding()
         .background(Color.gray.opacity(0.1))
         .clipShape(RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-struct AssistantInputView: View {
-    @Binding var messageText: String
-    let onSend: (String) -> Void
-    let onGenerate: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Button(action: onGenerate) {
-                Image(systemName: "sparkles")
-                    .font(.title2)
-            }
-            .buttonStyle(.bordered)
-            .help("Generate from canvas")
-
-            TextField("Ask AtelierAI...", text: $messageText, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(1...5)
-
-            Button(action: { onSend(messageText) }) {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.title2)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-        .padding()
-        .background(.regularMaterial)
     }
 }
 
