@@ -3,37 +3,12 @@ import SwiftUI
 struct DesignAssistantView: View {
     @EnvironmentObject var environment: AppEnvironment
     let project: DesignProject
-    @StateObject private var assistant = DesignAssistant()
+    @StateObject private var assistant = AIService()
     @StateObject private var onDeviceAI = OnDeviceAIService()
     @State private var messageText = ""
     @State private var showingGenerationOptions = false
-    @State private var selectedTask: GenerationTask = .sketchToRender
+    @State private var selectedTask = AIService.GenerationTask.sketchToRender
     @State private var showingOnDeviceAI = false
-
-    enum GenerationTask: String, CaseIterable, Identifiable {
-        case sketchToRender = "Sketch to Render"
-        case printGeneration = "Generate Print"
-        case recolor = "Recolor Design"
-        case modelPreview = "Model Preview"
-
-        var id: String { rawValue }
-        var icon: String {
-            switch self {
-            case .sketchToRender: return "wand.and.stars"
-            case .printGeneration: return "square.grid.2x2"
-            case .recolor: return "paintpalette"
-            case .modelPreview: return "figure.stand"
-            }
-        }
-        var apiTask: String {
-            switch self {
-            case .sketchToRender: return "sketch_to_render"
-            case .printGeneration: return "print_generation"
-            case .recolor: return "recolor"
-            case .modelPreview: return "model_preview"
-            }
-        }
-    }
 
     var body: some View {
         NavigationStack {
@@ -96,12 +71,12 @@ struct DesignAssistantView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
-                        ForEach(GenerationTask.allCases) { task in
+                        ForEach(AIService.GenerationTask.allCases) { task in
                             Button(action: {
                                 selectedTask = task
-                                assistant.generateWithCurrentCanvas(task: task.apiTask, project: project)
+                                assistant.generateWithCurrentCanvas(task: task.rawValue, project: project)
                             }) {
-                                Label(task.rawValue, systemImage: task.icon)
+                                Label(task.displayName, systemImage: task.icon)
                             }
                         }
 
@@ -121,7 +96,7 @@ struct DesignAssistantView: View {
                 GenerationOptionsView(
                     selectedTask: $selectedTask,
                     onGenerate: { task in
-                        assistant.generateWithCurrentCanvas(task: task.apiTask, project: project)
+                        assistant.generateWithCurrentCanvas(task: task.rawValue, project: project)
                         showingGenerationOptions = false
                     }
                 )
@@ -397,7 +372,7 @@ struct AssistantInputView: View {
 }
 
 struct MessageBubbleView: View {
-    let message: AssistantMessage
+    let message: AIService.AssistantMessage
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -495,8 +470,8 @@ struct GeneratingIndicatorView: View {
 }
 
 struct GenerationOptionsView: View {
-    @Binding var selectedTask: DesignAssistantView.GenerationTask
-    let onGenerate: (DesignAssistantView.GenerationTask) -> Void
+    @Binding var selectedTask: AIService.GenerationTask
+    let onGenerate: (AIService.GenerationTask) -> Void
     @Environment(\.dismiss) var dismiss
     @State private var prompt = ""
 
@@ -505,8 +480,8 @@ struct GenerationOptionsView: View {
             Form {
                 Section("Generation Task") {
                     Picker("Task", selection: $selectedTask) {
-                        ForEach(DesignAssistantView.GenerationTask.allCases) { task in
-                            Label(task.rawValue, systemImage: task.icon)
+                        ForEach(AIService.GenerationTask.allCases) { task in
+                            Label(task.displayName, systemImage: task.icon)
                                 .tag(task)
                         }
                     }
