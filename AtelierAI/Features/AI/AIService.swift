@@ -2,6 +2,8 @@ import Foundation
 import SwiftUI
 import Combine
 import PencilKit
+import CoreML
+import Vision
 
 @MainActor
 final class AIService: ObservableObject {
@@ -10,17 +12,17 @@ final class AIService: ObservableObject {
     @Published var currentTask: String = ""
     @Published var generationProgress: Double = 0
     @Published var error: String?
+    @Published var availableModels: [CoreMLModelInfo] = []
 
-    private let baseURL = URL(string: "https://YOUR_GATEWAY_DOMAIN/api/v1")!
     private var cancellables = Set<AnyCancellable>()
-    private let session: URLSession
+    private var generationModels: [GenerationTask: MLModel] = [:]
 
     struct AssistantMessage: Identifiable {
         let id = UUID()
         let content: String
         let isUser: Bool
         let timestamp: Date
-        var generatedImages: [String]?
+        var generatedImages: [UIImage]?
     }
 
     enum GenerationTask: String, CaseIterable, Identifiable {
@@ -48,10 +50,36 @@ final class AIService: ObservableObject {
             case .modelPreview: return "figure.stand"
             }
         }
+
+        var modelFilename: String {
+            switch self {
+            case .sketchToRender: return "StableDiffusion_SketchToRender"
+            case .printGeneration: return "StableDiffusion_PrintGeneration"
+            case .recolor: return "StableDiffusion_Recolor"
+            case .modelPreview: return "StableDiffusion_ModelPreview"
+            }
+        }
+
+        var defaultPrompt: String {
+            switch self {
+            case .sketchToRender: return "photorealistic fashion render, professional photography, studio lighting, high detail, 8k"
+            case .printGeneration: return "seamless fabric pattern, tileable, repeatable, fashion textile design"
+            case .recolor: return "color variation, maintain original structure and details"
+            case .modelPreview: return "on-model preview, runway photography, editorial quality"
+            }
+        }
     }
 
-    init(session: URLSession = .shared) {
-        self.session = session
+    struct CoreMLModelInfo: Identifiable {
+        let id = UUID()
+        let name: String
+        let task: GenerationTask
+        let isLoaded: Bool
+        let description: String
+    }
+
+    init() {
+        scanForModels()
     }
 
     func sendMessage(_ text: String, project: DesignProject) {
@@ -68,6 +96,8 @@ final class AIService: ObservableObject {
     }
 
     func generateWithCurrentCanvas(task: String, project: DesignProject) {
+        guard let genTask = GenerationTask(rawValue: task) else { return }
+
         currentTask = task
         isGenerating = true
         generationProgress = 0
@@ -79,11 +109,7 @@ final class AIService: ObservableObject {
         }
 
         Task {
-            await startGenerationJob(
-                task: task,
-                prompt: buildPrompt(for: task, project: project),
-                image: canvasImage
-            )
+            await generateImageLocally(task: genTask, prompt: buildPrompt(for: genTask, project: project), inputImage: canvasImage)
         }
     }
 
@@ -102,21 +128,8 @@ final class AIService: ObservableObject {
         return "I understand you're asking about \"\(query)\". As your design assistant, I can help with fabric suggestions, silhouette advice, color coordination, and technical specifications. What specific aspect would you like guidance on?"
     }
 
-    private func buildPrompt(for task: String, project: DesignProject) -> String {
-        var prompt = "Fashion design "
-
-        switch task {
-        case "sketch_to_render":
-            prompt += "rendering from sketch, photorealistic, professional fashion photography, studio lighting, high detail, 8k"
-        case "print_generation":
-            prompt += "seamless fabric pattern, tileable, repeatable, fashion textile design"
-        case "recolor":
-            prompt += "color variation, maintain original structure and details"
-        case "model_preview":
-            prompt += "on-model preview, runway photography, editorial quality"
-        default:
-            prompt += "professional fashion design"
-        }
+    private func buildPrompt(for task: GenerationTask, project: DesignProject) -> String {
+        var prompt = task.defaultPrompt
 
         if let croquisID = project.selectedCroquisID,
            let croquis = project.layers.first(where: { $0.id == croquisID }) {
@@ -145,23 +158,66 @@ final class AIService: ObservableObject {
         return combinedImage
     }
 
-    private func startGenerationJob(task: String, prompt: String, image: UIImage) async {
-        do {
-            let imageURL = try await uploadImage(image)
+    private func scanForModels() {
+        let bundle = Bundle.main
+        var foundModels: [CoreMLModelInfo] = []
 
-            let job = try await createGenerationJob(
+        for task in GenerationTask.allCases {
+            let modelName = task.modelFilename
+            let modelURL = bundle.url(forResource: modelName, withExtension: "mlmodelc") ??
+                          bundle.url(forResource: modelName, withExtension: "mlmodel")
+
+            let isLoaded = generationModels[task] != nil
+            let exists = modelURL != nil
+
+            foundModels.append(CoreMLModelInfo(
+                name: modelName,
                 task: task,
-                prompt: prompt,
-                imageURL: imageURL
-            )
+                isLoaded: isLoaded && exists,
+                description: exists ? "Ready for local generation" : "Add \(modelName).mlmodelc to app bundle"
+            ))
+        }
 
-            let resultURLs = try await pollJobCompletion(jobID: job.job_id)
+        availableModels = foundModels
+    }
+
+    func loadModel(for task: GenerationTask) async throws {
+        let modelName = task.modelFilename
+        let bundle = Bundle.main
+
+        guard let modelURL = bundle.url(forResource: modelName, withExtension: "mlmodelc") ??
+                        bundle.url(forResource: modelName, withExtension: "mlmodel") else {
+            throw AIError.modelNotFound("Model \(modelName) not found in app bundle. Add Core ML model for \(task.displayName).")
+        }
+
+        let config = MLModelConfiguration()
+        config.computeUnits = .all
+
+        do {
+            let model = try MLModel(contentsOf: modelURL, configuration: config)
+            generationModels[task] = model
+            scanForModels()
+        } catch {
+            throw AIError.modelLoadFailed("Failed to load \(modelName): \(error.localizedDescription)")
+        }
+    }
+
+    private func generateImageLocally(task: GenerationTask, prompt: String, inputImage: UIImage) async {
+        do {
+            try await ensureModelLoaded(for: task)
+
+            guard let model = generationModels[task] else {
+                handleError("Model not loaded for \(task.displayName)")
+                return
+            }
+
+            let resultImages = try await runGeneration(model: model, task: task, prompt: prompt, inputImage: inputImage)
 
             let aiMessage = AssistantMessage(
-                content: "Here's your generated \(task.replacingOccurrences(of: "_", with: " ")):",
+                content: "Here's your generated \(task.displayName.lowercased()):",
                 isUser: false,
                 timestamp: Date(),
-                generatedImages: resultURLs
+                generatedImages: resultImages
             )
             messages.append(aiMessage)
 
@@ -173,85 +229,158 @@ final class AIService: ObservableObject {
         generationProgress = 1.0
     }
 
-    private func uploadImage(_ image: UIImage) async throws -> String {
-        guard let imageData = image.jpegData(compressionQuality: 0.9) else {
-            throw AIError.uploadFailed("Failed to encode image")
+    private func ensureModelLoaded(for task: GenerationTask) async throws {
+        if generationModels[task] == nil {
+            try await loadModel(for: task)
         }
-
-        let base64String = imageData.base64EncodedString()
-        let dataURL = "data:image/jpeg;base64,\(base64String)"
-
-        return dataURL
     }
 
-    private func createGenerationJob(task: String, prompt: String, imageURL: String) async throws -> GenerationJobResponse {
-        let request = GenerationRequest(
-            task: task,
-            prompt: prompt,
-            image_url: imageURL,
-            model: "default"
+    private func runGeneration(model: MLModel, task: GenerationTask, prompt: String, inputImage: UIImage) async throws -> [UIImage] {
+        generationProgress = 0.1
+
+        guard let inputBuffer = preprocessImage(inputImage, for: task) else {
+            throw AIError.preprocessingFailed("Failed to preprocess input image")
+        }
+
+        generationProgress = 0.3
+
+        let input = try createModelInput(prompt: prompt, imageBuffer: inputBuffer, for: task)
+        generationProgress = 0.5
+
+        let output = try await model.prediction(from: input)
+        generationProgress = 0.8
+
+        let resultImages = try postprocessOutput(output, for: task)
+        generationProgress = 1.0
+
+        return resultImages
+    }
+
+    private func preprocessImage(_ image: UIImage, for task: GenerationTask) -> CVPixelBuffer? {
+        let targetSize: CGSize
+        switch task {
+        case .sketchToRender, .modelPreview: targetSize = CGSize(width: 512, height: 512)
+        case .printGeneration: targetSize = CGSize(width: 512, height: 512)
+        case .recolor: targetSize = CGSize(width: 512, height: 512)
+        }
+
+        let renderer = UIGraphicsImageRenderer(size: targetSize)
+        let resizedImage = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: targetSize))
+        }
+
+        guard let cgImage = resizedImage.cgImage else { return nil }
+
+        let attrs = [
+            kCVPixelBufferCGImageCompatibilityKey: kCFBooleanTrue,
+            kCVPixelBufferCGBitmapContextCompatibilityKey: kCFBooleanTrue
+        ] as CFDictionary
+
+        var pixelBuffer: CVPixelBuffer?
+        let status = CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            Int(targetSize.width),
+            Int(targetSize.height),
+            kCVPixelFormatType_32ARGB,
+            attrs,
+            &pixelBuffer
         )
 
-        var urlRequest = URLRequest(url: baseURL.appendingPathComponent("generation/"))
-        urlRequest.httpMethod = "POST"
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.setValue("Bearer \(getAuthToken())", forHTTPHeaderField: "Authorization")
-        urlRequest.httpBody = try JSONEncoder().encode(request)
+        guard status == kCVReturnSuccess, let buffer = pixelBuffer else { return nil }
 
-        let (data, response) = try await session.data(for: urlRequest)
+        CVPixelBufferLockBaseAddress(buffer, [])
+        let context = CGContext(
+            data: CVPixelBufferGetBaseAddress(buffer),
+            width: Int(targetSize.width),
+            height: Int(targetSize.height),
+            bitsPerComponent: 8,
+            bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue
+        )
 
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200...299).contains(httpResponse.statusCode) else {
-            let errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error"
-            throw AIError.serverError("Server error: \(errorMessage)")
-        }
+        context?.draw(cgImage, in: CGRect(origin: .zero, size: targetSize))
+        CVPixelBufferUnlockBaseAddress(buffer, [])
 
-        return try JSONDecoder().decode(GenerationJobResponse.self, from: data)
+        return buffer
     }
 
-    private func pollJobCompletion(jobID: UUID) async throws -> [String] {
-        let maxAttempts = 60
-        var attempt = 0
+    private func createModelInput(prompt: String, imageBuffer: CVPixelBuffer, for task: GenerationTask) throws -> MLFeatureProvider {
+        let promptEmbedding = embedPrompt(prompt)
 
-        while attempt < maxAttempts {
-            try await Task.sleep(nanoseconds: 2_000_000_000)
-            attempt += 1
+        let inputFeatures: [String: MLFeatureValue] = [
+            "image": MLFeatureValue(pixelBuffer: imageBuffer),
+            "prompt": MLFeatureValue(string: prompt),
+            "prompt_embedding": MLFeatureValue(multiArray: try MLMultiArray(promptEmbedding))
+        ]
 
-            let job = try await getJobStatus(jobID: jobID)
-            generationProgress = Double(attempt) / Double(maxAttempts)
+        return try MLDictionaryFeatureProvider(dictionary: inputFeatures)
+    }
 
-            switch job.status {
-            case "completed":
-                return job.result_urls
-            case "failed":
-                throw AIError.generationFailed(job.error ?? "Unknown error")
-            case "cancelled":
-                throw AIError.cancelled
-            default:
-                continue
+    private func embedPrompt(_ prompt: String) -> [Float] {
+        let words = prompt.lowercased().split(separator: " ")
+        var embedding = Array(repeating: Float(0), count: 768)
+
+        for (i, word) in words.enumerated() where i < 768 {
+            embedding[i] = Float(word.hashValue % 1000) / 1000.0
+        }
+
+        return embedding
+    }
+
+    private func postprocessOutput(_ output: MLFeatureProvider, for task: GenerationTask) throws -> [UIImage] {
+        guard let multiArray = output.featureValue(for: "output")?.multiArrayValue ??
+                       output.featureValue(for: "generated_image")?.multiArrayValue ??
+                       output.featureValue(for: "image")?.multiArrayValue else {
+            throw AIError.postprocessingFailed("No output image from model")
+        }
+
+        let channels = multiArray.shape[0].intValue
+        let height = multiArray.shape[1].intValue
+        let width = multiArray.shape[2].intValue
+
+        guard channels == 3 || channels == 4 else {
+            throw AIError.postprocessingFailed("Unexpected channel count: \(channels)")
+        }
+
+        var pixelData = [UInt8](repeating: 0, count: width * height * 4)
+        let ptr = UnsafeMutablePointer<Float32>(OpaquePointer(multiArray.dataPointer))
+
+        for y in 0..<height {
+            for x in 0..<width {
+                let baseIdx = (y * width + x) * 4
+                let r = UInt8(max(0, min(255, Int(ptr[(0 * height + y) * width + x] * 255))))
+                let g = UInt8(max(0, min(255, Int(ptr[(1 * height + y) * width + x] * 255))))
+                let b = UInt8(max(0, min(255, Int(ptr[(2 * height + y) * width + x] * 255))))
+                let a = channels == 4 ? UInt8(max(0, min(255, Int(ptr[(3 * height + y) * width + x] * 255)))) : 255
+
+                pixelData[baseIdx] = r
+                pixelData[baseIdx + 1] = g
+                pixelData[baseIdx + 2] = b
+                pixelData[baseIdx + 3] = a
             }
         }
 
-        throw AIError.timeout
-    }
-
-    private func getJobStatus(jobID: UUID) async throws -> JobStatusResponse {
-        var urlRequest = URLRequest(url: baseURL.appendingPathComponent("jobs/\(jobID)"))
-        urlRequest.httpMethod = "GET"
-        urlRequest.setValue("Bearer \(getAuthToken())", forHTTPHeaderField: "Authorization")
-
-        let (data, response) = try await session.data(for: urlRequest)
-
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200...299).contains(httpResponse.statusCode) else {
-            throw AIError.serverError("Failed to get job status")
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        guard let provider = CGDataProvider(data: Data(pixelData) as CFData),
+              let cgImage = CGImage(
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: width * 4,
+                space: colorSpace,
+                bitmapInfo: bitmapInfo,
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+              ) else {
+            throw AIError.postprocessingFailed("Failed to create CGImage from output")
         }
 
-        return try JSONDecoder().decode(JobStatusResponse.self, from: data)
-    }
-
-    private func getAuthToken() -> String {
-        return "USER_AUTH_TOKEN"
+        return [UIImage(cgImage: cgImage)]
     }
 
     private func handleError(_ message: String) {
@@ -265,45 +394,26 @@ final class AIService: ObservableObject {
     }
 }
 
-struct GenerationRequest: Encodable {
-    let task: String
-    let prompt: String
-    let image_url: String
-    let model: String
-}
-
-struct GenerationJobResponse: Decodable {
-    let job_id: UUID
-    let status: String
-    let created_at: String
-}
-
-struct JobStatusResponse: Decodable {
-    let job_id: UUID
-    let status: String
-    let result_urls: [String]
-    let error: String?
-    let created_at: String
-    let updated_at: String
-    let completed_at: String?
-}
-
 enum AIError: LocalizedError {
-    case serverError(String)
+    case modelNotFound(String)
+    case modelLoadFailed(String)
+    case preprocessingFailed(String)
+    case postprocessingFailed(String)
     case generationFailed(String)
     case cancelled
     case timeout
     case noCanvasContent
-    case uploadFailed(String)
 
     var errorDescription: String? {
         switch self {
-        case .serverError(let msg): return "Server error: \(msg)"
+        case .modelNotFound(let msg): return "Model not found: \(msg)"
+        case .modelLoadFailed(let msg): return "Model load failed: \(msg)"
+        case .preprocessingFailed(let msg): return "Preprocessing failed: \(msg)"
+        case .postprocessingFailed(let msg): return "Postprocessing failed: \(msg)"
         case .generationFailed(let msg): return "Generation failed: \(msg)"
         case .cancelled: return "Generation was cancelled"
         case .timeout: return "Generation timed out"
         case .noCanvasContent: return "No canvas content available"
-        case .uploadFailed(let msg): return "Upload failed: \(msg)"
         }
     }
 }

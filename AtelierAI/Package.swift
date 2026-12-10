@@ -13,15 +13,11 @@ let package = Package(
             targets: ["AtelierAI"]
         ),
     ],
-    dependencies: [
-        .package(url: "https://github.com/supabase/supabase-swift.git", from: "2.0.0"),
-    ],
+    dependencies: [],
     targets: [
         .target(
             name: "AtelierAI",
-            dependencies: [
-                .product(name: "Supabase", package: "supabase-swift"),
-            ],
+            dependencies: [],
             path: "AtelierAI",
             exclude: [
                 "Assets.xcassets",

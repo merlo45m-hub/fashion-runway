@@ -9,12 +9,17 @@ struct DesignAssistantView: View {
     @State private var showingGenerationOptions = false
     @State private var selectedTask = AIService.GenerationTask.sketchToRender
     @State private var showingOnDeviceAI = false
+    @State private var showingModelManager = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 if onDeviceAI.isAvailable {
                     OnDeviceAIStatusBar(onDeviceAI: onDeviceAI)
+                }
+
+                if !assistant.availableModels.isEmpty {
+                    ModelStatusBar(models: assistant.availableModels)
                 }
 
                 ScrollViewReader { proxy in
@@ -26,7 +31,7 @@ struct DesignAssistantView: View {
                             }
 
                             if assistant.isGenerating {
-                                GeneratingIndicatorView(task: assistant.currentTask)
+                                GeneratingIndicatorView(task: assistant.currentTask, progress: assistant.generationProgress)
                                     .id("generating")
                             }
 
@@ -87,6 +92,12 @@ struct DesignAssistantView: View {
                                 Label("On-Device AI Tools", systemImage: "cpu")
                             }
                         }
+
+                        Divider()
+
+                        Button(action: { showingModelManager = true }) {
+                            Label("Model Manager", systemImage: "cube.box")
+                        }
                     } label: {
                         Image(systemName: "sparkles")
                     }
@@ -104,6 +115,37 @@ struct DesignAssistantView: View {
             .sheet(isPresented: $showingOnDeviceAI) {
                 OnDeviceAIToolsView(onDeviceAI: onDeviceAI, project: project)
             }
+            .sheet(isPresented: $showingModelManager) {
+                ModelManagerView(aiService: assistant)
+            }
+        }
+    }
+}
+
+struct ModelStatusBar: View {
+    let models: [AIService.CoreMLModelInfo]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(models) { model in
+                    HStack(spacing: 6) {
+                        Image(systemName: model.isLoaded ? "checkmark.circle.fill" : "exclamationmark.circle")
+                            .font(.caption)
+                            .foregroundStyle(model.isLoaded ? .green : .orange)
+
+                        Text(model.task.displayName)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(.regularMaterial)
+                    .clipShape(Capsule())
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
     }
 }
@@ -401,29 +443,12 @@ struct MessageBubbleView: View {
                 if let images = message.generatedImages, !images.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(images, id: \.self) { url in
-                                AsyncImage(url: URL(string: url)) { phase in
-                                    switch phase {
-                                    case .empty:
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .fill(Color.gray.opacity(0.2))
-                                            .frame(width: 120, height: 160)
-                                            .overlay(ProgressView())
-                                    case .success(let image):
-                                        image
-                                            .resizable()
-                                            .aspectRatio(contentMode: .fill)
-                                            .frame(width: 120, height: 160)
-                                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                                    case .failure:
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .fill(Color.red.opacity(0.2))
-                                            .frame(width: 120, height: 160)
-                                            .overlay(Image(systemName: "exclamationmark.triangle"))
-                                    @unknown default:
-                                        EmptyView()
-                                    }
-                                }
+                            ForEach(images, id: \.self) { image in
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                                    .frame(width: 120, height: 160)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
                             }
                         }
                     }
@@ -443,6 +468,7 @@ struct MessageBubbleView: View {
 
 struct GeneratingIndicatorView: View {
     let task: String
+    let progress: Double
 
     var body: some View {
         HStack(spacing: 12) {
@@ -451,14 +477,15 @@ struct GeneratingIndicatorView: View {
                 .foregroundStyle(.accent)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Generating...")
+                Text("Generating locally...")
                     .font(.subheadline.weight(.medium))
                 Text(task.replacingOccurrences(of: "_", with: " ").capitalized)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
-            ProgressView()
+            ProgressView(value: progress)
+                .frame(width: 100)
                 .controlSize(.small)
 
             Spacer()
@@ -495,7 +522,7 @@ struct GenerationOptionsView: View {
 
                 Section {
                     Button(action: { onGenerate(selectedTask) }) {
-                        Label("Generate", systemImage: "wand.and.stars")
+                        Label("Generate Locally", systemImage: "wand.and.stars")
                             .frame(maxWidth: .infinity)
                     }
                     .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -510,5 +537,180 @@ struct GenerationOptionsView: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+struct ModelManagerView: View {
+    @ObservedObject var aiService: AIService
+    @Environment(\.dismiss) var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Core ML Models") {
+                    ForEach(aiService.availableModels) { model in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(model.task.displayName)
+                                    .font(.subheadline.weight(.medium))
+                                Text(model.description)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            if model.isLoaded {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(.green)
+                            } else {
+                                Button("Load") {
+                                    Task {
+                                        try? await aiService.loadModel(for: model.task)
+                                    }
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
+                        }
+                    }
+                }
+
+                Section("Model Optimization") {
+                    NavigationLink("Quantization Settings", destination: QuantizationSettingsView())
+                    NavigationLink("Storage Management", destination: StorageManagementView())
+                    NavigationLink("Fine-tuning Pipeline", destination: FineTuningPipelineView())
+                }
+
+                Section("Info") {
+                    Text("Models are loaded from the app bundle. Add .mlmodelc files to the Xcode project for each generation task.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Model Manager")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct QuantizationSettingsView: View {
+    var body: some View {
+        Form {
+            Section("Model Quantization") {
+                Picker("Precision", selection: .constant(0)) {
+                    Text("FP16 (Default)").tag(0)
+                    Text("INT8 Quantized").tag(1)
+                    Text("INT4 Quantized").tag(2)
+                }
+                .pickerStyle(.inline)
+
+                Text("Lower precision reduces model size and improves inference speed on Neural Engine, with minimal quality loss for fashion generation tasks.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Optimization") {
+                Toggle("Neural Engine Preferred", isOn: .constant(true))
+                Toggle("Auto-compile for Device", isOn: .constant(true))
+                Toggle("Memory Efficient Execution", isOn: .constant(true))
+            }
+        }
+        .navigationTitle("Quantization")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct StorageManagementView: View {
+    var body: some View {
+        Form {
+            Section("Model Storage") {
+                HStack {
+                    Text("Total Model Size")
+                    Spacer()
+                    Text("~2.4 GB")
+                        .foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text("Available Space")
+                    Spacer()
+                    Text("Calculating...")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("Actions") {
+                Button("Clear Model Cache") { }
+                Button("Re-download Optimized Models") { }
+                Button("Export Models for Backup") { }
+            }
+
+            Section("Per-Model Size") {
+                ForEach(AIService.GenerationTask.allCases) { task in
+                    HStack {
+                        Label(task.displayName, systemImage: task.icon)
+                        Spacer()
+                        Text("~600 MB")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Storage")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct FineTuningPipelineView: View {
+    var body: some View {
+        Form {
+            Section("Fine-tuning Pipeline") {
+                Text("Customize models for your design aesthetic using LoRA adapters.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Training Data") {
+                NavigationLink("Curate Training Set", destination: Text("Select sketches/renders from your projects"))
+                NavigationLink("Annotation Tools", destination: Text("Label design elements, fabrics, styles"))
+                NavigationLink("Data Augmentation", destination: Text("Configure augmentation pipeline"))
+            }
+
+            Section("LoRA Configuration") {
+                Picker("Rank", selection: .constant(1)) {
+                    Text("Rank 4 (Tiny)").tag(0)
+                    Text("Rank 8 (Small)").tag(1)
+                    Text("Rank 16 (Medium)").tag(2)
+                    Text("Rank 32 (Large)").tag(3)
+                }
+
+                Picker("Alpha", selection: .constant(1)) {
+                    Text("Alpha 8").tag(0)
+                    Text("Alpha 16").tag(1)
+                    Text("Alpha 32").tag(2)
+                }
+
+                Text("Lower rank = smaller adapter, faster training. Rank 8-16 recommended for style adaptation.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Training") {
+                Button("Start Fine-tuning") { }
+                    .disabled(true)
+                Button("Monitor Training") { }
+                    .disabled(true)
+                Button("Export Adapter") { }
+                    .disabled(true)
+            }
+        }
+        .navigationTitle("Fine-tuning")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

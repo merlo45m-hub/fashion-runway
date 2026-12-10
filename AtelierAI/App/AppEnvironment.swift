@@ -8,14 +8,11 @@ import SwiftData
 final class AppEnvironment: ObservableObject {
     @Published var currentProject: DesignProject?
     @Published var recentProjects: [DesignProject] = []
-    @Published var isSignedIn = false
-    @Published var userCredits = 0
 
     let canvasStore = CanvasStore()
     let croquisLibrary = CroquisLibrary()
     let fabricLibrary = FabricLibrary()
     let aiService = AIService()
-    let syncService = SyncService()
     let localPersistence = LocalPersistence.shared
 
     init() {

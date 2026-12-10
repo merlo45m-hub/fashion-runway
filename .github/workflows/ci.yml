@@ -38,32 +38,6 @@ jobs:
           files: ./AtelierAI/coverage.xcresult
           flags: unittests
 
-  gateway-test:
-    name: Gateway Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-
-      - name: Install Dependencies
-        run: |
-          cd gateway
-          pip install -r requirements.txt
-          pip install pytest pytest-asyncio httpx
-
-      - name: Run Gateway Tests
-        run: |
-          cd gateway
-          pytest -v --tb=short
-
   swiftlint:
     name: SwiftLint
     runs-on: macos-latest
