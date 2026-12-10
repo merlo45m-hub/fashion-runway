@@ -1,0 +1,202 @@
+/* AtelierAI - Spanish Localization */
+/* Generated: 2026-12-10 */
+
+// MARK: - General
+"app.name" = "AtelierAI";
+"app.tagline" = "Estudio Profesional de Diseño de Moda";
+"ok" = "Aceptar";
+"cancel" = "Cancelar";
+"save" = "Guardar";
+"delete" = "Eliminar";
+"duplicate" = "Duplicar";
+"done" = "Hecho";
+"create" = "Crear";
+"add" = "Añadir";
+"edit" = "Editar";
+"close" = "Cerrar";
+"loading" = "Cargando…";
+"error" = "Error";
+"retry" = "Reintentar";
+"settings" = "Ajustes";
+
+// MARK: - Workspace
+"workspace.new_project" = "Nuevo Diseño";
+"workspace.recent_projects" = "Proyectos Recientes";
+"workspace.welcome_title" = "Bienvenido a AtelierAI";
+"workspace.welcome_subtitle" = "Tu estudio profesional de diseño de moda";
+"workspace.create_new_design" = "Crear Nuevo Diseño";
+"workspace.feature.sketch" = "Boceto";
+"workspace.feature.sketch_desc" = "Dibujo natural con Apple Pencil";
+"workspace.feature.croquis" = "Croquis";
+"workspace.feature.croquis_desc" = "Plantillas profesionales de moda";
+"workspace.feature.fabrics" = "Telas";
+"workspace.feature.fabrics_desc" = "Simulación realista de telas";
+"workspace.feature.ai" = "Asistente IA";
+"workspace.feature.ai_desc" = "Boceto a render y más";
+"workspace.project_name_placeholder" = "Nombre del Diseño";
+"workspace.project_description" = "Un nuevo proyecto de diseño con lienzo en blanco, croquis predeterminados y biblioteca de telas.";
+
+// MARK: - Canvas
+"canvas.layers" = "Capas";
+"canvas.add_layer" = "Añadir Capa";
+"canvas.layer_name_placeholder" = "Nombre de la Capa";
+"canvas.visibility" = "Visibilidad";
+"canvas.opacity" = "Opacidad";
+"canvas.blend_mode" = "Modo de Fusión";
+"canvas.zoom_in" = "Acercar";
+"canvas.zoom_out" = "Alejar";
+"canvas.reset_zoom" = "Restablecer Zoom";
+"canvas.brushes" = "Pinceles";
+"canvas.colors" = "Colores";
+"canvas.custom_color" = "Color Personalizado";
+"canvas.pen" = "Pluma";
+"canvas.pencil" = "Lápiz";
+"canvas.marker" = "Marcador";
+"canvas.crayon" = "Crayón";
+"canvas.fountain_pen" = "Pluma Fuente";
+"canvas.ballpoint_pen" = "Bolígrafro";
+"canvas.monoline" = "Monolineal";
+"canvas.color_black" = "Negro";
+"canvas.color_white" = "Blanco";
+"canvas.color_red" = "Rojo";
+"canvas.color_blue" = "Azul";
+"canvas.color_green" = "Verde";
+"canvas.color_yellow" = "Amarillo";
+"canvas.color_orange" = "Naranja";
+"canvas.color_purple" = "Púrpura";
+"canvas.color_pink" = "Rosa";
+"canvas.color_brown" = "Marrón";
+"canvas.color_gray" = "Gris";
+"canvas.color_cyan" = "Cian";
+
+// MARK: - Croquis
+"croquis.library" = "Biblioteca de Croquis";
+"croquis.categories" = "Categorías";
+"croquis.all" = "Todos";
+"croquis.standard" = "Estándar";
+"croquis.plus_size" = "Tallas Grandes";
+"croquis.male" = "Hombre";
+"croquis.child" = "Niño";
+"croquis.maternity" = "Maternidad";
+"croquis.petite" = "Petite";
+"croquis.tall" = "Alto";
+"croquis.custom" = "Personalizado";
+"croquis.genders" = "Géneros";
+"croquis.female" = "Mujer";
+"croquis.male_gender" = "Hombre";
+"croquis.unisex" = "Unisex";
+"croquis.body_types" = "Tipos de Cuerpo";
+"croquis.standard_body" = "Estándar";
+"croquis.curvy" = "Curvilíneo";
+"croquis.athletic" = "Atlético";
+"croquis.slim" = "Delgado";
+"croquis.select_croquis" = "Seleccionar Croquis";
+"croquis.selected" = "Seleccionado";
+
+// MARK: - Fabrics
+"fabrics.library" = "Biblioteca de Telas";
+"fabrics.categories" = "Categorías";
+"fabrics.all_categories" = "Todos";
+"fabrics.cotton" = "Algodón";
+"fabrics.silk" = "Seda";
+"fabrics.wool" = "Lana";
+"fabrics.linen" = "Lino";
+"fabrics.denim" = "Denim";
+"fabrics.leather" = "Cuero";
+"fabrics.chiffon" = "Chifón";
+"fabrics.velvet" = "Terciopelo";
+"fabrics.satin" = "Rasado";
+"fabrics.organza" = "Organza";
+"fabrics.jersey" = "Jersey";
+"fabrics.knit" = "Tejido de Punto";
+"fabrics.custom" = "Personalizado";
+"fabrics.patterns" = "Patrones";
+"fabrics.solid" = "Liso";
+"fabrics.stripe" = "Raya";
+"fabrics.check" = "Cuadros";
+"fabrics.plaid" = "Tartán";
+"fabrics.floral" = "Floral";
+"fabrics.paisley" = "Paisley";
+"fabrics.geometric" = "Geométrico";
+"fabrics.animal" = "Animal Print";
+"fabrics.abstract" = "Abstracto";
+"fabrics.dots" = "Lunares";
+"fabrics.herringbone" = "Espiga";
+"fabrics.custom_pattern" = "Personalizado";
+"fabrics.color_picker" = "Selector de Color";
+"fabrics.repeat_x" = "Repetir Horizontal";
+"fabrics.repeat_y" = "Repetir Vertical";
+"fabrics.scale" = "Escala";
+"fabrics.rotation" = "Rotación";
+"fabrics.add_custom" = "Añadir Tela Personalizada";
+"fabrics.fabric_name" = "Nombre de la Tela";
+
+// MARK: - AI Assistant
+"ai.assistant" = "Asistente IA";
+"ai.generating" = "Generando…";
+"ai.generate_from_canvas" = "Generar desde Lienzo";
+"ai.sketch_to_render" = "Boceto a Render";
+"ai.print_generation" = "Generar Estampado";
+"ai.recolor" = "Recolorar Diseño";
+"ai.model_preview" = "Vista en Modelo";
+"ai.on_device_tools" = "Herramientas IA en Dispositivo";
+"ai.model_manager" = "Gestor de Modelos";
+"ai.design_suggestion" = "Sugerencia de Diseño";
+"ai.technical_specs" = "Especificaciones Técnicas";
+"ai.color_analysis" = "Análisis de Color";
+"ai.fabric_recommendation" = "Recomendación de Telas";
+"ai.ask_atelierai" = "Pregunta a AtelierAI…";
+"ai.send" = "Enviar";
+"ai.processing" = "Procesando en dispositivo…";
+"ai.using_foundation_models" = "Usando Foundation Models";
+"ai.available" = "IA en Dispositivo Disponible";
+"ai.quantization" = "Ajustes de Cuantización";
+"ai.storage" = "Gestión de Almacenamiento";
+"ai.fine_tuning" = "Pipeline de Fine-tuning";
+"ai.load_model" = "Cargar Modelo";
+"ai.model_loaded" = "Modelo Cargado";
+"ai.model_not_found" = "Modelo No Encontrado";
+"ai.garment_type" = "Tipo de Prenda";
+"ai.season" = "Temporada";
+"ai.spring_summer" = "Primavera/Verano";
+"ai.fall_winter" = "Otoño/Invierno";
+"ai.resort" = "Resort";
+"ai.pre_fall" = "Pre-Otoño";
+"ai.run_tool" = "Ejecutar Herramienta";
+
+// MARK: - Tech Packs
+"techpack.export" = "Exportar Ficha Técnica";
+"techpack.title" = "Paquete Técnico";
+"techpack.measurements" = "Medidas";
+"techpack.materials" = "Materiales";
+"techpack.construction" = "Confección";
+"techpack.bom" = "Lista de Materiales";
+"techpack.notes" = "Notas";
+"techpack.generated" = "Generado el";
+"techpack.project" = "Proyecto";
+
+// MARK: - Accessibility
+"a11y.layer_panel" = "Panel de capas";
+"a11y.brush_panel" = "Panel de pinceles";
+"a11y.selected_layer" = "Capa seleccionada";
+"a11y.zoom_level" = "Nivel de zoom";
+"a11y.zoom_in" = "Acercar";
+"a11y.zoom_out" = "Alejar";
+"a11y.reset_zoom" = "Restablecer zoom";
+"a11y.add_layer" = "Añadir nueva capa";
+"a11y.hide_layer" = "Ocultar capa";
+"a11y.show_layer" = "Mostrar capa";
+"a11y.layer_options" = "Opciones de capa";
+"a11y.brush_type" = "Tipo de pincel";
+"a11y.color_picker" = "Selector de color";
+"a11y.preset_colors" = "Paleta de colores predeterminada";
+"a11y.opacity_slider" = "Opacidad de capa";
+"a11y.new_project_button" = "Crear nuevo proyecto de diseño";
+
+// MARK: - Errors
+"error.model_load_failed" = "Error al cargar el modelo";
+"error.model_not_found" = "Modelo no encontrado en el paquete de la app";
+"error.generation_failed" = "Falló la generación";
+"error.no_canvas_content" = "No hay contenido en el lienzo para generar";
+"error.preprocessing_failed" = "Falló el preprocesamiento de imagen";
+"error.postprocessing_failed" = "Falló el postprocesamiento del resultado";

@@ -1,0 +1,118 @@
+# SwiftLint Configuration for AtelierAI
+# Run: swiftlint lint --strict
+
+disabled_rules:
+  - trailing_whitespace
+  - line_length
+  - todo
+  - orphaned_doc_comment
+
+opt_in_rules:
+  - empty_count
+  - explicit_init
+  - fatal_error_message
+  - force_unwrapping
+  - implicit_return
+  - multiline_arguments
+  - multiline_parameters
+  - overridden_super_call
+  - redundant_nil_coalescing
+  - sorted_imports
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - vertical_parameter_alignment_on_call
+  - vertical_whitespace_closing_braces
+  - vertical_whitespace_opening_braces
+
+included:
+  - AtelierAI/App
+  - AtelierAI/Features
+
+excluded:
+  - AtelierAI/AtelierAITests
+  - .build
+  - Pods
+  - Carthage
+  - AtelierAI/Assets.xcassets
+  - AtelierAI/Preview Content
+
+analyzer_rules:
+  - explicit_self
+  - redundant_nil_coalescing
+
+reporter: "xcode"
+
+line_length:
+  warning: 120
+  error: 160
+  ignores_comments: true
+  ignores_urls: true
+  ignores_function_declarations: true
+
+file_length:
+  warning: 400
+  error: 600
+
+function_body_length:
+  warning: 80
+  error: 120
+
+type_body_length:
+  warning: 300
+  error: 500
+
+cyclomatic_complexity:
+  warning: 15
+  error: 25
+
+nesting:
+  type_level:
+    warning: 3
+    error: 4
+  function_level:
+    warning: 4
+    error: 5
+
+identifier_name:
+  min_length: 2
+  max_length: 50
+  allowed_symbols: "_"
+  excluded:
+    - "id"
+    - "x"
+    - "y"
+    - "z"
+    - "i"
+    - "j"
+    - "k"
+
+type_name:
+  min_length: 3
+  max_length: 60
+
+file_name:
+  excluded: []
+
+custom_rules:
+  # Require Mark on protocol conformance extensions
+  mark_protocol_conformance:
+    name: "MARK: Protocol Conformance"
+    regex: "^\\s*extension\\s+\\w+\\s*:\\s*\\w+"
+    message: "Add // MARK: - ProtocolName before protocol conformance extensions"
+    severity: warning
+
+  # Disallow force try
+  force_try:
+    name: "Force Try"
+    regex: "try!"
+    message: "Avoid force try; use do/catch instead"
+    severity: error
+
+  # Disallow print in non-debug
+  print_statement:
+    name: "Print Statement"
+    regex: "\\bprint\\("
+    message: "Use Logger instead of print"
+    severity: warning
+    match_kinds:
+      - identifier

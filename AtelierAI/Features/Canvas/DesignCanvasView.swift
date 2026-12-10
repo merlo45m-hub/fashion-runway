@@ -143,6 +143,9 @@ struct CanvasToolbarView: View {
             }
             .buttonStyle(.bordered)
             .tint(showingLayerPanel ? .accentColor : .primary)
+            .accessibilityLabel(showingLayerPanel ? "Hide layer panel" : "Show layer panel")
+            .accessibilityHint("Toggles the layer panel visibility")
+            .accessibilityAddTraits(.isButton)
 
             Button(action: { showingBrushPanel.toggle() }) {
                 Image(systemName: "paintbrush")
@@ -150,6 +153,9 @@ struct CanvasToolbarView: View {
             }
             .buttonStyle(.bordered)
             .tint(showingBrushPanel ? .accentColor : .primary)
+            .accessibilityLabel(showingBrushPanel ? "Hide brush panel" : "Show brush panel")
+            .accessibilityHint("Toggles the brush settings panel visibility")
+            .accessibilityAddTraits(.isButton)
 
             Spacer()
 
@@ -161,6 +167,7 @@ struct CanvasToolbarView: View {
                     .padding(.vertical, 4)
                     .background(Color.gray.opacity(0.2))
                     .clipShape(Capsule())
+                    .accessibilityLabel("Selected layer: \(layer.name)")
             }
 
             Spacer()
@@ -183,20 +190,27 @@ struct ZoomControlsView: View {
                 Image(systemName: "minus.magnifyingglass")
             }
             .buttonStyle(.bordered)
+            .accessibilityLabel("Zoom out")
+            .accessibilityHint("Decreases canvas zoom by 10%")
 
             Text("\(Int(canvasStore.canvasScale * 100))%")
                 .font(.caption.monospaced())
                 .frame(width: 50)
+                .accessibilityLabel("Current zoom level: \(Int(canvasStore.canvasScale * 100)) percent")
 
             Button(action: { canvasStore.canvasScale = min(10.0, canvasStore.canvasScale + 0.1) }) {
                 Image(systemName: "plus.magnifyingglass")
             }
             .buttonStyle(.bordered)
+            .accessibilityLabel("Zoom in")
+            .accessibilityHint("Increases canvas zoom by 10%")
 
             Button(action: { canvasStore.canvasScale = 1.0 }) {
                 Image(systemName: "arrow.counterclockwise")
             }
             .buttonStyle(.bordered)
+            .accessibilityLabel("Reset zoom")
+            .accessibilityHint("Resets canvas zoom to 100%")
         }
     }
 }
@@ -211,11 +225,14 @@ struct LayerPanelView: View {
             HStack {
                 Text("Layers")
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button(action: { showingAddLayer = true }) {
                     Image(systemName: "plus")
                 }
                 .buttonStyle(.bordered)
+                .accessibilityLabel("Add new layer")
+                .accessibilityHint("Creates a new drawing layer in the project")
             }
             .padding()
 
@@ -240,6 +257,7 @@ struct LayerPanelView: View {
                 }
             }
             .listStyle(.plain)
+            .accessibilityLabel("Layer list")
         }
         .frame(width: 280)
         .background(.regularMaterial)
@@ -251,11 +269,14 @@ struct LayerPanelView: View {
             NavigationStack {
                 Form {
                     TextField("Layer Name", text: $newLayerName)
+                        .accessibilityLabel("Layer name")
+                        .accessibilityHint("Enter a name for the new layer")
                 }
                 .navigationTitle("New Layer")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { showingAddLayer = false }
+                            .accessibilityLabel("Cancel adding layer")
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Add") {
@@ -264,6 +285,8 @@ struct LayerPanelView: View {
                             showingAddLayer = false
                         }
                         .disabled(newLayerName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .accessibilityLabel("Add layer")
+                        .accessibilityHint("Creates the new layer with the entered name")
                     }
                 }
             }
@@ -294,6 +317,8 @@ struct LayerRowView: View {
                     .foregroundStyle(layer.isVisible ? .primary : .secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(layer.isVisible ? "Hide layer" : "Show layer")
+            .accessibilityHint("Toggles visibility of \(layer.name) layer")
 
             if let drawing = try? PKDrawing(data: layer.drawingData),
                !drawing.bounds.isEmpty {
@@ -302,16 +327,19 @@ struct LayerRowView: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 40, height: 40)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .accessibilityHidden(true)
             } else {
                 RoundedRectangle(cornerRadius: 4)
                     .fill(Color.gray.opacity(0.2))
                     .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
             }
 
             Text(layer.name)
                 .font(.subheadline)
                 .lineLimit(1)
                 .foregroundStyle(isSelected ? .primary : .secondary)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
 
             Spacer()
 
@@ -332,6 +360,7 @@ struct LayerRowView: View {
                     .foregroundStyle(.secondary)
             }
             .menuOrder(.fixed)
+            .accessibilityLabel("Layer options for \(layer.name)")
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
@@ -339,6 +368,9 @@ struct LayerRowView: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
         .onTapGesture(perform: onSelect)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Layer \(layer.name), \(layer.isVisible ? "visible" : "hidden")\(isSelected ? ", selected" : "")")
+        .accessibilityHint("Double tap to select. Use layer options menu for more actions.")
         .sheet(isPresented: $showingOpacity) {
             OpacitySliderView(currentOpacity: layer.opacity, onChange: onOpacityChange)
                 .presentationDetents([.medium])
@@ -363,15 +395,20 @@ struct OpacitySliderView: View {
             VStack(spacing: 24) {
                 Text("Layer Opacity")
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
 
                 VStack(spacing: 16) {
                     Slider(value: $opacity, in: 0...1) { _ in
                         onChange(opacity)
                     }
+                    .accessibilityLabel("Layer opacity")
+                    .accessibilityValue("\(Int(opacity * 100)) percent")
+                    .accessibilityHint("Adjust layer transparency from 0 to 100 percent")
 
                     Text("\(Int(opacity * 100))%")
                         .font(.title.monospaced())
                         .foregroundStyle(.accent)
+                        .accessibilityHidden(true)
                 }
                 .padding()
 
@@ -383,6 +420,7 @@ struct OpacitySliderView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityLabel("Done adjusting opacity")
                 }
             }
         }
@@ -398,6 +436,7 @@ struct BrushPanelView: View {
             VStack(spacing: 24) {
                 Text("Brushes")
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 16) {
                     ForEach(PKInkingTool.InkType.allCases, id: \.self) { inkType in
@@ -405,12 +444,14 @@ struct BrushPanelView: View {
                     }
                 }
                 .padding()
+                .accessibilityLabel("Brush type selection")
 
                 Divider()
 
                 VStack(spacing: 16) {
                     Text("Color")
                         .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
 
                     ColorPickerView(canvasView: canvasView)
                 }
@@ -446,6 +487,9 @@ struct BrushButton: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(nameForInkType(inkType)) brush")
+        .accessibilityHint("Selects \(nameForInkType(inkType).lowercased()) drawing tool")
+        .accessibilityAddTraits(.isButton)
     }
 
     func iconForInkType(_ type: PKInkingTool.InkType) -> String {
@@ -488,6 +532,8 @@ struct ColorPickerView: View {
         VStack(spacing: 12) {
             ColorPicker("Custom Color", selection: $selectedColor)
                 .labelsHidden()
+                .accessibilityLabel("Custom color picker")
+                .accessibilityHint("Choose any custom color for the drawing tool")
                 .onChange(of: selectedColor) { newColor in
                     if let tool = canvasView.tool as? PKInkingTool {
                         canvasView.tool = PKInkingTool(tool.inkType, color: UIColor(newColor), width: tool.width)
@@ -511,8 +557,30 @@ struct ColorPickerView: View {
                                 canvasView.tool = PKInkingTool(tool.inkType, color: UIColor(color), width: tool.width)
                             }
                         }
+                        .accessibilityLabel(colorName(for: color))
+                        .accessibilityAddTraits(color == selectedColor ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityHint("Select \(colorName(for: color)) as drawing color")
                 }
             }
+            .accessibilityLabel("Preset color palette")
+        }
+    }
+
+    private func colorName(for color: Color) -> String {
+        switch color {
+        case .black: return "Black"
+        case .white: return "White"
+        case .red: return "Red"
+        case .blue: return "Blue"
+        case .green: return "Green"
+        case .yellow: return "Yellow"
+        case .orange: return "Orange"
+        case .purple: return "Purple"
+        case .pink: return "Pink"
+        case .brown: return "Brown"
+        case .gray: return "Gray"
+        case .cyan: return "Cyan"
+        default: return "Color"
         }
     }
 }

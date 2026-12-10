@@ -1,0 +1,202 @@
+/* AtelierAI - Traditional Chinese Localization */
+/* Generated: 2026-12-10 */
+
+// MARK: - General
+"app.name" = "AtelierAI";
+"app.tagline" = "專業時裝設計工作室";
+"ok" = "確定";
+"cancel" = "取消";
+"save" = "儲存";
+"delete" = "刪除";
+"duplicate" = "複製";
+"done" = "完成";
+"create" = "建立";
+"add" = "新增";
+"edit" = "編輯";
+"close" = "關閉";
+"loading" = "載入中…";
+"error" = "錯誤";
+"retry" = "重試";
+"settings" = "設定";
+
+// MARK: - Workspace
+"workspace.new_project" = "新建設計";
+"workspace.recent_projects" = "最近專案";
+"workspace.welcome_title" = "歡迎使用 AtelierAI";
+"workspace.welcome_subtitle" = "您的專業時裝設計工作室";
+"workspace.create_new_design" = "建立新設計";
+"workspace.feature.sketch" = "草圖";
+"workspace.feature.sketch_desc" = "使用 Apple Pencil 自然繪圖";
+"workspace.feature.croquis" = "人台圖";
+"workspace.feature.croquis_desc" = "專業時裝模板";
+"workspace.feature.fabrics" = "面料";
+"workspace.feature.fabrics_desc" = "逼真面料模擬";
+"workspace.feature.ai" = "AI 助手";
+"workspace.feature.ai_desc" = "草圖轉渲染等";
+"workspace.project_name_placeholder" = "設計名稱";
+"workspace.project_description" = "包含空白畫布、預設人台圖和面料庫的新設計專案。";
+
+// MARK: - Canvas
+"canvas.layers" = "圖層";
+"canvas.add_layer" = "新增圖層";
+"canvas.layer_name_placeholder" = "圖層名稱";
+"canvas.visibility" = "可見性";
+"canvas.opacity" = "不透明度";
+"canvas.blend_mode" = "混合模式";
+"canvas.zoom_in" = "放大";
+"canvas.zoom_out" = "縮小";
+"canvas.reset_zoom" = "重設縮放";
+"canvas.brushes" = "畫筆";
+"canvas.colors" = "顏色";
+"canvas.custom_color" = "自訂顏色";
+"canvas.pen" = "鋼筆";
+"canvas.pencil" = "鉛筆";
+"canvas.marker" = "馬克筆";
+"canvas.crayon" = "蠟筆";
+"canvas.fountain_pen" = "鋼筆";
+"canvas.ballpoint_pen" = "原子筆";
+"canvas.monoline" = "單線條";
+"canvas.color_black" = "黑色";
+"canvas.color_white" = "白色";
+"canvas.color_red" = "紅色";
+"canvas.color_blue" = "藍色";
+"canvas.color_green" = "綠色";
+"canvas.color_yellow" = "黃色";
+"canvas.color_orange" = "橙色";
+"canvas.color_purple" = "紫色";
+"canvas.color_pink" = "粉紅";
+"canvas.color_brown" = "棕色";
+"canvas.color_gray" = "灰色";
+"canvas.color_cyan" = "青色";
+
+// MARK: - Croquis
+"croquis.library" = "人台圖庫";
+"croquis.categories" = "分類";
+"croquis.all" = "全部";
+"croquis.standard" = "標準";
+"croquis.plus_size" = "大碼";
+"croquis.male" = "男性";
+"croquis.child" = "童裝";
+"croquis.maternity" = "孕裝";
+"croquis.petite" = "小個子";
+"croquis.tall" = "高個子";
+"croquis.custom" = "自訂";
+"croquis.genders" = "性別";
+"croquis.female" = "女性";
+"croquis.male_gender" = "男性";
+"croquis.unisex" = "中性";
+"croquis.body_types" = "體型";
+"croquis.standard_body" = "標準";
+"croquis.curvy" = "曲線";
+"croquis.athletic" = "運動型";
+"croquis.slim" = "纖瘦";
+"croquis.select_croquis" = "選擇人台圖";
+"croquis.selected" = "已選取";
+
+// MARK: - Fabrics
+"fabrics.library" = "面料庫";
+"fabrics.categories" = "分類";
+"fabrics.all_categories" = "全部";
+"fabrics.cotton" = "棉";
+"fabrics.silk" = "絲";
+"fabrics.wool" = "毛";
+"fabrics.linen" = "麻";
+"fabrics.denim" = "牛仔";
+"fabrics.leather" = "皮革";
+"fabrics.chiffon" = "雪紡";
+"fabrics.velvet" = "天鵝絨";
+"fabrics.satin" = "緞面";
+"fabrics.organza" = "歐根紗";
+"fabrics.jersey" = "針織";
+"fabrics.knit" = "針織";
+"fabrics.custom" = "自訂";
+"fabrics.patterns" = "圖案";
+"fabrics.solid" = "純色";
+"fabrics.stripe" = "條紋";
+"fabrics.check" = "格子";
+"fabrics.plaid" = "蘇格蘭格";
+"fabrics.floral" = "花卉";
+"fabrics.paisley" = "佩斯利";
+"fabrics.geometric" = "幾何";
+"fabrics.animal" = "動物紋";
+"fabrics.abstract" = "抽象";
+"fabrics.dots" = "波爾卡點";
+"fabrics.herringbone" = "人字紋";
+"fabrics.custom_pattern" = "自訂";
+"fabrics.color_picker" = "取色器";
+"fabrics.repeat_x" = "水平重複";
+"fabrics.repeat_y" = "垂直重複";
+"fabrics.scale" = "縮放";
+"fabrics.rotation" = "旋轉";
+"fabrics.add_custom" = "新增自訂面料";
+"fabrics.fabric_name" = "面料名稱";
+
+// MARK: - AI Assistant
+"ai.assistant" = "AI 助手";
+"ai.generating" = "生成中…";
+"ai.generate_from_canvas" = "從畫布生成";
+"ai.sketch_to_render" = "草圖轉渲染";
+"ai.print_generation" = "生成印花";
+"ai.recolor" = "重新著色";
+"ai.model_preview" = "模特預覽";
+"ai.on_device_tools" = "裝置端 AI 工具";
+"ai.model_manager" = "模型管理";
+"ai.design_suggestion" = "設計建議";
+"ai.technical_specs" = "技術規格";
+"ai.color_analysis" = "色彩分析";
+"ai.fabric_recommendation" = "面料推薦";
+"ai.ask_atelierai" = "詢問 AtelierAI…";
+"ai.send" = "發送";
+"ai.processing" = "裝置端處理中…";
+"ai.using_foundation_models" = "使用 Foundation Models";
+"ai.available" = "裝置端 AI 可用";
+"ai.quantization" = "量化設定";
+"ai.storage" = "儲存管理";
+"ai.fine_tuning" = "微調管線";
+"ai.load_model" = "載入模型";
+"ai.model_loaded" = "模型已載入";
+"ai.model_not_found" = "找不到模型";
+"ai.garment_type" = "服裝類型";
+"ai.season" = "季節";
+"ai.spring_summer" = "春/夏";
+"ai.fall_winter" = "秋/冬";
+"ai.resort" = "度假";
+"ai.pre_fall" = "預秋";
+"ai.run_tool" = "執行工具";
+
+// MARK: - Tech Packs
+"techpack.export" = "匯出生產單";
+"techpack.title" = "技術包";
+"techpack.measurements" = "規格尺寸";
+"techpack.materials" = "材料";
+"techpack.construction" = "工藝";
+"techpack.bom" = "物料清單";
+"techpack.notes" = "備註";
+"techpack.generated" = "生成於";
+"techpack.project" = "專案";
+
+// MARK: - Accessibility
+"a11y.layer_panel" = "圖層面板";
+"a11y.brush_panel" = "畫筆面板";
+"a11y.selected_layer" = "選中圖層";
+"a11y.zoom_level" = "縮放等級";
+"a11y.zoom_in" = "放大";
+"a11y.zoom_out" = "縮小";
+"a11y.reset_zoom" = "重設縮放";
+"a11y.add_layer" = "新增圖層";
+"a11y.hide_layer" = "隱藏圖層";
+"a11y.show_layer" = "顯示圖層";
+"a11y.layer_options" = "圖層選項";
+"a11y.brush_type" = "畫筆類型";
+"a11y.color_picker" = "取色器";
+"a11y.preset_colors" = "預設色盤";
+"a11y.opacity_slider" = "圖層不透明度";
+"a11y.new_project_button" = "建立新設計專案";
+
+// MARK: - Errors
+"error.model_load_failed" = "模型載入失敗";
+"error.model_not_found" = "App 套件中找不到模型";
+"error.generation_failed" = "生成失敗";
+"error.no_canvas_content" = "畫布無內容可生成";
+"error.preprocessing_failed" = "影像預處理失敗";
+"error.postprocessing_failed" = "結果後處理失敗";

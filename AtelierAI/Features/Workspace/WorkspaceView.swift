@@ -48,6 +48,9 @@ struct SidebarView: View {
                         .font(.headline)
                         .foregroundStyle(.accent)
                 }
+                .accessibilityLabel("Create new design project")
+                .accessibilityHint("Opens a dialog to name and create a new fashion design project")
+                .accessibilityAddTraits(.isButton)
             }
 
             if !recentProjects.isEmpty {
@@ -112,10 +115,12 @@ struct WelcomeView: View {
             Image(systemName: "pencil.tip.crop.circle.badge.plus")
                 .font(.system(size: 80))
                 .foregroundStyle(.accent)
+                .accessibilityHidden(true)
 
             VStack(spacing: 8) {
                 Text("Welcome to AtelierAI")
                     .font(.largeTitle.bold())
+                    .accessibilityAddTraits(.isHeader)
                 Text("Your professional fashion design studio")
                     .font(.title3)
                     .foregroundStyle(.secondary)
@@ -128,6 +133,8 @@ struct WelcomeView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .accessibilityLabel("Create new design project")
+            .accessibilityHint("Opens a dialog to name and create a new fashion design project")
 
             VStack(spacing: 16) {
                 FeatureRow(icon: "pencil.tip", title: "Sketch", description: "Natural drawing with Apple Pencil")
@@ -154,6 +161,7 @@ struct FeatureRow: View {
                 .font(.title2)
                 .foregroundStyle(.accent)
                 .frame(width: 32)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
@@ -161,6 +169,8 @@ struct FeatureRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title). \(description)")
     }
 }
 
@@ -174,22 +184,28 @@ struct NewProjectView: View {
             Form {
                 Section("Project Details") {
                     TextField("Design Name", text: $name)
+                        .accessibilityLabel("Design project name")
+                        .accessibilityHint("Enter a name for your new fashion design project")
                 }
 
                 Section {
                     Text("A new design project with a blank canvas, default croquis, and fabric library.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel("Creates a project with blank canvas, default croquis templates, and fabric library")
                 }
             }
             .navigationTitle("New Design")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
+                        .accessibilityLabel("Cancel creating new project")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create", action: { onCreate(name) })
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .accessibilityLabel("Create project")
+                        .accessibilityHint("Creates the new design project with the entered name")
                 }
             }
         }

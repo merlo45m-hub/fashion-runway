@@ -1,0 +1,55 @@
+# SwiftFormat Configuration for AtelierAI
+# Run: swiftformat .
+
+# Indentation
+--indent 4
+--indentcase true
+--tabwidth 4
+
+# Spacing
+--spacearoundoperators true
+--spacearoundbraces true
+--spaceinsideparens false
+--spaceinsidebrackets false
+
+# Line breaks
+--linebreaks lf
+--maxwidth 120
+--wrapcollections preserve
+--wraparguments preserve
+--wrapconditions preserve
+
+# Imports
+--importgrouping standard
+--sortimports true
+
+# Braces
+--braceposition same-line
+--braces-on-own-line false
+
+# Modifiers
+--modifierorder public,internal,fileprivate,private,open,final,override,static,class,lazy,required,convenience,weak,unowned,mutating,async,throws,rethrows
+
+# Attributes
+--attributestyle bracket
+--attributeindentation true
+
+# Misc
+--swiftversion 5.9
+--stripunusedargs unnamed-only
+--self insert
+--semicolons never
+--void return
+--enable bracePosition,braceStyle,indent,linebreaks,modifierOrder,redundantParens,redundantSelf,spaceAroundOperators,spaceInsideBrackets,spaceInsideParens,trailingCommas,wrapCollections
+
+# Exclude
+--exclude AtelierAI/AtelierAITests
+--exclude .build
+--exclude Pods
+--exclude Carthage
+--exclude AtelierAI/Assets.xcassets
+--exclude AtelierAI/Preview Content
+
+# Rules
+--rules +indent,+linebreaks,+modifierOrder,+redundantParens,+redundantSelf,+spaceAroundOperators,+spaceInsideBrackets,+spaceInsideParens,+trailingCommas,+wrapCollections
+--rules -blankLinesAtEndOfScope,-blankLinesAtStartOfScope

@@ -1,0 +1,202 @@
+/* AtelierAI - Korean Localization */
+/* Generated: 2026-12-10 */
+
+// MARK: - General
+"app.name" = "AtelierAI";
+"app.tagline" = "프로페셔널 패션 디자인 스튜디오";
+"ok" = "확인";
+"cancel" = "취소";
+"save" = "저장";
+"delete" = "삭제";
+"duplicate" = "복제";
+"done" = "완료";
+"create" = "생성";
+"add" = "추가";
+"edit" = "편집";
+"close" = "닫기";
+"loading" = "로딩 중…";
+"error" = "오류";
+"retry" = "재시도";
+"settings" = "설정";
+
+// MARK: - Workspace
+"workspace.new_project" = "새 디자인";
+"workspace.recent_projects" = "최근 프로젝트";
+"workspace.welcome_title" = "AtelierAI에 오신 것을 환영합니다";
+"workspace.welcome_subtitle" = "전문적인 패션 디자인 스튜디오";
+"workspace.create_new_design" = "새 디자인 만들기";
+"workspace.feature.sketch" = "스케치";
+"workspace.feature.sketch_desc" = "Apple Pencil로 자연스러운 드로잉";
+"workspace.feature.croquis" = "크로키";
+"workspace.feature.croquis_desc" = "전문 패션 템플릿";
+"workspace.feature.fabrics" = "원단";
+"workspace.feature.fabrics_desc" = "사실적인 원단 시뮬레이션";
+"workspace.feature.ai" = "AI 어시스턴트";
+"workspace.feature.ai_desc" = "스케치→렌더링 등";
+"workspace.project_name_placeholder" = "디자인 이름";
+"workspace.project_description" = "빈 캔버스, 기본 크로키, 원단 라이브러리가 포함된 새 디자인 프로젝트.";
+
+// MARK: - Canvas
+"canvas.layers" = "레이어";
+"canvas.add_layer" = "레이어 추가";
+"canvas.layer_name_placeholder" = "레이어 이름";
+"canvas.visibility" = "가시성";
+"canvas.opacity" = "불투명도";
+"canvas.blend_mode" = "블렌드 모드";
+"canvas.zoom_in" = "확대";
+"canvas.zoom_out" = "축소";
+"canvas.reset_zoom" = "줌 초기화";
+"canvas.brushes" = "브러시";
+"canvas.colors" = "색상";
+"canvas.custom_color" = "사용자 지정 색상";
+"canvas.pen" = "펜";
+"canvas.pencil" = "연필";
+"canvas.marker" = "마커";
+"canvas.crayon" = "크레용";
+"canvas.fountain_pen" = "만년필";
+"canvas.ballpoint_pen" = "볼펜";
+"canvas.monoline" = "모노라인";
+"canvas.color_black" = "검정";
+"canvas.color_white" = "흰색";
+"canvas.color_red" = "빨강";
+"canvas.color_blue" = "파랑";
+"canvas.color_green" = "초록";
+"canvas.color_yellow" = "노랑";
+"canvas.color_orange" = "주황";
+"canvas.color_purple" = "보라";
+"canvas.color_pink" = "분홍";
+"canvas.color_brown" = "갈색";
+"canvas.color_gray" = "회색";
+"canvas.color_cyan" = "청록";
+
+// MARK: - Croquis
+"croquis.library" = "크로키 라이브러리";
+"croquis.categories" = "카테고리";
+"croquis.all" = "전체";
+"croquis.standard" = "표준";
+"croquis.plus_size" = "플러스 사이즈";
+"croquis.male" = "남성";
+"croquis.child" = "아동";
+"croquis.maternity" = "임산부";
+"croquis.petite" = "쁘띠";
+"croquis.tall" = "키큰";
+"croquis.custom" = "사용자 지정";
+"croquis.genders" = "성별";
+"croquis.female" = "여성";
+"croquis.male_gender" = "남성";
+"croquis.unisex" = "유니섹스";
+"croquis.body_types" = "체형";
+"croquis.standard_body" = "표준";
+"croquis.curvy" = "굴곡진";
+"croquis.athletic" = "운동형";
+"croquis.slim" = "슬림";
+"croquis.select_croquis" = "크로키 선택";
+"croquis.selected" = "선택됨";
+
+// MARK: - Fabrics
+"fabrics.library" = "원단 라이브러리";
+"fabrics.categories" = "카테고리";
+"fabrics.all_categories" = "전체";
+"fabrics.cotton" = "면";
+"fabrics.silk" = "실크";
+"fabrics.wool" = "울";
+"fabrics.linen" = "린넨";
+"fabrics.denim" = "데님";
+"fabrics.leather" = "가죽";
+"fabrics.chiffon" = "쉬폰";
+"fabrics.velvet" = "벨벳";
+"fabrics.satin" = "새틴";
+"fabrics.organza" = "오간자";
+"fabrics.jersey" = "저지";
+"fabrics.knit" = "니트";
+"fabrics.custom" = "사용자 지정";
+"fabrics.patterns" = "패턴";
+"fabrics.solid" = "솔리드";
+"fabrics.stripe" = "스트라이프";
+"fabrics.check" = "체크";
+"fabrics.plaid" = "플레이드";
+"fabrics.floral" = "플로럴";
+"fabrics.paisley" = "페이즐리";
+"fabrics.geometric" = "기하학";
+"fabrics.animal" = "애니멀";
+"fabrics.abstract" = "추상";
+"fabrics.dots" = "도트";
+"fabrics.herringbone" = "헤링본";
+"fabrics.custom_pattern" = "사용자 지정";
+"fabrics.color_picker" = "색상 선택기";
+"fabrics.repeat_x" = "수평 반복";
+"fabrics.repeat_y" = "수직 반복";
+"fabrics.scale" = "스케일";
+"fabrics.rotation" = "회전";
+"fabrics.add_custom" = "사용자 지정 원단 추가";
+"fabrics.fabric_name" = "원단 이름";
+
+// MARK: - AI Assistant
+"ai.assistant" = "AI 어시스턴트";
+"ai.generating" = "생성 중…";
+"ai.generate_from_canvas" = "캔버스에서 생성";
+"ai.sketch_to_render" = "스케치→렌더링";
+"ai.print_generation" = "패턴 생성";
+"ai.recolor" = "재색칠";
+"ai.model_preview" = "모델 미리보기";
+"ai.on_device_tools" = "온디바이스 AI 도구";
+"ai.model_manager" = "모델 관리자";
+"ai.design_suggestion" = "디자인 제안";
+"ai.technical_specs" = "기술 사양";
+"ai.color_analysis" = "색상 분석";
+"ai.fabric_recommendation" = "원단 추천";
+"ai.ask_atelierai" = "AtelierAI에게 묻기…";
+"ai.send" = "보내기";
+"ai.processing" = "디바이스에서 처리 중…";
+"ai.using_foundation_models" = "Foundation Models 사용 중";
+"ai.available" = "온디바이스 AI 사용 가능";
+"ai.quantization" = "양자화 설정";
+"ai.storage" = "스토리지 관리";
+"ai.fine_tuning" = "파인튜닝 파이프라인";
+"ai.load_model" = "모델 로드";
+"ai.model_loaded" = "모델 로드됨";
+"ai.model_not_found" = "모델을 찾을 수 없음";
+"ai.garment_type" = "의류 유형";
+"ai.season" = "시즌";
+"ai.spring_summer" = "봄/여름";
+"ai.fall_winter" = "가을/겨울";
+"ai.resort" = "리조트";
+"ai.pre_fall" = "프리폴";
+"ai.run_tool" = "도구 실행";
+
+// MARK: - Tech Packs
+"techpack.export" = "테크팩 내보내기";
+"techpack.title" = "테크니컬 패키지";
+"techpack.measurements" = "치수";
+"techpack.materials" = "자재";
+"techpack.construction" = "봉제";
+"techpack.bom" = "자재명세서";
+"techpack.notes" = "비고";
+"techpack.generated" = "생성일";
+"techpack.project" = "프로젝트";
+
+// MARK: - Accessibility
+"a11y.layer_panel" = "레이어 패널";
+"a11y.brush_panel" = "브러시 패널";
+"a11y.selected_layer" = "선택된 레이어";
+"a11y.zoom_level" = "줌 레벨";
+"a11y.zoom_in" = "확대";
+"a11y.zoom_out" = "축소";
+"a11y.reset_zoom" = "줌 초기화";
+"a11y.add_layer" = "새 레이어 추가";
+"a11y.hide_layer" = "레이어 숨기기";
+"a11y.show_layer" = "레이어 보이기";
+"a11y.layer_options" = "레이어 옵션";
+"a11y.brush_type" = "브러시 유형";
+"a11y.color_picker" = "색상 선택기";
+"a11y.preset_colors" = "사전 설정 색상 팔레트";
+"a11y.opacity_slider" = "레이어 불투명도";
+"a11y.new_project_button" = "새 디자인 프로젝트 만들기";
+
+// MARK: - Errors
+"error.model_load_failed" = "모델 로드 실패";
+"error.model_not_found" = "앱 번들에서 모델을 찾을 수 없음";
+"error.generation_failed" = "생성 실패";
+"error.no_canvas_content" = "생성할 캔버스 콘텐츠 없음";
+"error.preprocessing_failed" = "이미지 전처리 실패";
+"error.postprocessing_failed" = "결과 후처리 실패";

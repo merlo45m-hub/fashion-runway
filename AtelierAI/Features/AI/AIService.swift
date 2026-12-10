@@ -15,7 +15,7 @@ final class AIService: ObservableObject {
     @Published var availableModels: [CoreMLModelInfo] = []
 
     private var cancellables = Set<AnyCancellable>()
-    private var generationModels: [GenerationTask: MLModel] = [:]
+    private let modelLoader = SecureModelLoader.shared
 
     struct AssistantMessage: Identifiable {
         let id = UUID()
@@ -182,20 +182,10 @@ final class AIService: ObservableObject {
     }
 
     func loadModel(for task: GenerationTask) async throws {
-        let modelName = task.modelFilename
-        let bundle = Bundle.main
-
-        guard let modelURL = bundle.url(forResource: modelName, withExtension: "mlmodelc") ??
-                        bundle.url(forResource: modelName, withExtension: "mlmodel") else {
-            throw AIError.modelNotFound("Model \(modelName) not found in app bundle. Add Core ML model for \(task.displayName).")
-        }
-
-        let config = MLModelConfiguration()
-        config.computeUnits = .all
+        let modelName = task.displayName
 
         do {
-            let model = try MLModel(contentsOf: modelURL, configuration: config)
-            generationModels[task] = model
+            let model = try await modelLoader.loadModel(named: modelName)
             scanForModels()
         } catch {
             throw AIError.modelLoadFailed("Failed to load \(modelName): \(error.localizedDescription)")
@@ -204,12 +194,8 @@ final class AIService: ObservableObject {
 
     private func generateImageLocally(task: GenerationTask, prompt: String, inputImage: UIImage) async {
         do {
-            try await ensureModelLoaded(for: task)
-
-            guard let model = generationModels[task] else {
-                handleError("Model not loaded for \(task.displayName)")
-                return
-            }
+            let modelName = task.displayName
+            let model = try await modelLoader.loadModel(named: modelName)
 
             let resultImages = try await runGeneration(model: model, task: task, prompt: prompt, inputImage: inputImage)
 
@@ -227,12 +213,6 @@ final class AIService: ObservableObject {
 
         isGenerating = false
         generationProgress = 1.0
-    }
-
-    private func ensureModelLoaded(for task: GenerationTask) async throws {
-        if generationModels[task] == nil {
-            try await loadModel(for: task)
-        }
     }
 
     private func runGeneration(model: MLModel, task: GenerationTask, prompt: String, inputImage: UIImage) async throws -> [UIImage] {

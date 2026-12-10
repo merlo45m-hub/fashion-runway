@@ -55,6 +55,23 @@ jobs:
           cd AtelierAI
           swiftlint lint --strict
 
+  swiftformat:
+    name: SwiftFormat
+    runs-on: macos-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install SwiftFormat
+        run: brew install swiftformat
+
+      - name: Check Format
+        run: |
+          cd AtelierAI
+          swiftformat --lint --config .swiftformat .
+
   security-audit:
     name: Security Audit
     runs-on: ubuntu-latest

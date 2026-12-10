@@ -1,0 +1,202 @@
+/* AtelierAI - Japanese Localization */
+/* Generated: 2026-12-10 */
+
+// MARK: - General
+"app.name" = "AtelierAI";
+"app.tagline" = "プロフェッショナル ファッション デザイン スタジオ";
+"ok" = "OK";
+"cancel" = "キャンセル";
+"save" = "保存";
+"delete" = "削除";
+"duplicate" = "複製";
+"done" = "完了";
+"create" = "作成";
+"add" = "追加";
+"edit" = "編集";
+"close" = "閉じる";
+"loading" = "読み込み中…";
+"error" = "エラー";
+"retry" = "再試行";
+"settings" = "設定";
+
+// MARK: - Workspace
+"workspace.new_project" = "新規デザイン";
+"workspace.recent_projects" = "最近のプロジェクト";
+"workspace.welcome_title" = "AtelierAIへようこそ";
+"workspace.welcome_subtitle" = "プロフェッショナルなファッションデザインスタジオ";
+"workspace.create_new_design" = "新しいデザインを作成";
+"workspace.feature.sketch" = "スケッチ";
+"workspace.feature.sketch_desc" = "Apple Pencilで自然な描画";
+"workspace.feature.croquis" = "クロッキー";
+"workspace.feature.croquis_desc" = "プロフェッショナルなファッションテンプレート";
+"workspace.feature.fabrics" = "生地";
+"workspace.feature.fabrics_desc" = "リアルな生地シミュレーション";
+"workspace.feature.ai" = "AIアシスタント";
+"workspace.feature.ai_desc" = "スケッチからレンダリングなど";
+"workspace.project_name_placeholder" = "デザイン名";
+"workspace.project_description" = "空のキャンバス、デフォルトのクロッキー、生地ライブラリを備えた新しいデザインプロジェクト。";
+
+// MARK: - Canvas
+"canvas.layers" = "レイヤー";
+"canvas.add_layer" = "レイヤーを追加";
+"canvas.layer_name_placeholder" = "レイヤー名";
+"canvas.visibility" = "表示/非表示";
+"canvas.opacity" = "不透明度";
+"canvas.blend_mode" = "ブレンドモード";
+"canvas.zoom_in" = "拡大";
+"canvas.zoom_out" = "縮小";
+"canvas.reset_zoom" = "ズームリセット";
+"canvas.brushes" = "ブラシ";
+"canvas.colors" = "色";
+"canvas.custom_color" = "カスタムカラー";
+"canvas.pen" = "ペン";
+"canvas.pencil" = "鉛筆";
+"canvas.marker" = "マーカー";
+"canvas.crayon" = "クレヨン";
+"canvas.fountain_pen" = "万年筆";
+"canvas.ballpoint_pen" = "ボールペン";
+"canvas.monoline" = "モノライン";
+"canvas.color_black" = "黒";
+"canvas.color_white" = "白";
+"canvas.color_red" = "赤";
+"canvas.color_blue" = "青";
+"canvas.color_green" = "緑";
+"canvas.color_yellow" = "黄";
+"canvas.color_orange" = "橙";
+"canvas.color_purple" = "紫";
+"canvas.color_pink" = "ピンク";
+"canvas.color_brown" = "茶";
+"canvas.color_gray" = "灰";
+"canvas.color_cyan" = "シアン";
+
+// MARK: - Croquis
+"croquis.library" = "クロッキーライブラリ";
+"croquis.categories" = "カテゴリ";
+"croquis.all" = "すべて";
+"croquis.standard" = "標準";
+"croquis.plus_size" = "プラスサイズ";
+"croquis.male" = "男性";
+"croquis.child" = "子供";
+"croquis.maternity" = "マタニティ";
+"croquis.petite" = "プチ";
+"croquis.tall" = "トール";
+"croquis.custom" = "カスタム";
+"croquis.genders" = "性別";
+"croquis.female" = "女性";
+"croquis.male_gender" = "男性";
+"croquis.unisex" = "ユニセックス";
+"croquis.body_types" = "体型";
+"croquis.standard_body" = "標準";
+"croquis.curvy" = "曲線的";
+"croquis.athletic" = "アスレチック";
+"croquis.slim" = "スリム";
+"croquis.select_croquis" = "クロッキーを選択";
+"croquis.selected" = "選択済み";
+
+// MARK: - Fabrics
+"fabrics.library" = "生地ライブラリ";
+"fabrics.categories" = "カテゴリ";
+"fabrics.all_categories" = "すべて";
+"fabrics.cotton" = "コットン";
+"fabrics.silk" = "シルク";
+"fabrics.wool" = "ウール";
+"fabrics.linen" = "リネン";
+"fabrics.denim" = "デニム";
+"fabrics.leather" = "レザー";
+"fabrics.chiffon" = "シフォン";
+"fabrics.velvet" = "ベルベット";
+"fabrics.satin" = "サテン";
+"fabrics.organza" = "オーガンジー";
+"fabrics.jersey" = "ジャージー";
+"fabrics.knit" = "ニット";
+"fabrics.custom" = "カスタム";
+"fabrics.patterns" = "柄";
+"fabrics.solid" = "無地";
+"fabrics.stripe" = "ストライプ";
+"fabrics.check" = "チェック";
+"fabrics.plaid" = "タータン";
+"fabrics.floral" = "フローラル";
+"fabrics.paisley" = "ペイズリー";
+"fabrics.geometric" = "幾何学";
+"fabrics.animal" = "アニマル";
+"fabrics.abstract" = "抽象";
+"fabrics.dots" = "ドット";
+"fabrics.herringbone" = "ヘリンボーン";
+"fabrics.custom_pattern" = "カスタム";
+"fabrics.color_picker" = "カラーピッカー";
+"fabrics.repeat_x" = "水平リピート";
+"fabrics.repeat_y" = "垂直リピート";
+"fabrics.scale" = "スケール";
+"fabrics.rotation" = "回転";
+"fabrics.add_custom" = "カスタム生地を追加";
+"fabrics.fabric_name" = "生地名";
+
+// MARK: - AI Assistant
+"ai.assistant" = "AIアシスタント";
+"ai.generating" = "生成中…";
+"ai.generate_from_canvas" = "キャンバスから生成";
+"ai.sketch_to_render" = "スケッチ→レンダリング";
+"ai.print_generation" = "柄生成";
+"ai.recolor" = "配色変更";
+"ai.model_preview" = "モデルプレビュー";
+"ai.on_device_tools" = "オンデバイスAIツール";
+"ai.model_manager" = "モデルマネージャー";
+"ai.design_suggestion" = "デザイン提案";
+"ai.technical_specs" = "技術仕様";
+"ai.color_analysis" = "カラー分析";
+"ai.fabric_recommendation" = "生地推奨";
+"ai.ask_atelierai" = "AtelierAIに質問…";
+"ai.send" = "送信";
+"ai.processing" = "デバイスで処理中…";
+"ai.using_foundation_models" = "Foundation Models使用中";
+"ai.available" = "オンデバイスAI利用可能";
+"ai.quantization" = "量子化設定";
+"ai.storage" = "ストレージ管理";
+"ai.fine_tuning" = "ファインチューニング";
+"ai.load_model" = "モデル読み込み";
+"ai.model_loaded" = "モデル読み込み済み";
+"ai.model_not_found" = "モデルが見つかりません";
+"ai.garment_type" = "衣類タイプ";
+"ai.season" = "シーズン";
+"ai.spring_summer" = "春/夏";
+"ai.fall_winter" = "秋/冬";
+"ai.resort" = "リゾート";
+"ai.pre_fall" = "プレフォール";
+"ai.run_tool" = "ツール実行";
+
+// MARK: - Tech Packs
+"techpack.export" = "テックパック出力";
+"techpack.title" = "テクニカルパッケージ";
+"techpack.measurements" = "採寸";
+"techpack.materials" = "素材";
+"techpack.construction" = "縫製";
+"techpack.bom" = "部品表";
+"techpack.notes" = "備考";
+"techpack.generated" = "作成日";
+"techpack.project" = "プロジェクト";
+
+// MARK: - Accessibility
+"a11y.layer_panel" = "レイヤーパネル";
+"a11y.brush_panel" = "ブラシパネル";
+"a11y.selected_layer" = "選択中のレイヤー";
+"a11y.zoom_level" = "ズームレベル";
+"a11y.zoom_in" = "拡大";
+"a11y.zoom_out" = "縮小";
+"a11y.reset_zoom" = "ズームリセット";
+"a11y.add_layer" = "新しいレイヤーを追加";
+"a11y.hide_layer" = "レイヤーを非表示";
+"a11y.show_layer" = "レイヤーを表示";
+"a11y.layer_options" = "レイヤーオプション";
+"a11y.brush_type" = "ブラシタイプ";
+"a11y.color_picker" = "カラーピッカー";
+"a11y.preset_colors" = "プリセットカラーパレット";
+"a11y.opacity_slider" = "レイヤー不透明度";
+"a11y.new_project_button" = "新しいデザインプロジェクトを作成";
+
+// MARK: - Errors
+"error.model_load_failed" = "モデル読み込み失敗";
+"error.model_not_found" = "アプリバンドルにモデルが見つかりません";
+"error.generation_failed" = "生成失敗";
+"error.no_canvas_content" = "生成するキャンバスコンテンツがありません";
+"error.preprocessing_failed" = "画像前処理失敗";
+"error.postprocessing_failed" = "結果後処理失敗";
