@@ -98,4 +98,69 @@ final class AtelierAITests: XCTestCase {
         XCTAssertTrue(allPatterns.contains(.stripe))
         XCTAssertTrue(allPatterns.contains(.custom))
     }
+
+    func testAIServiceInitialization() {
+        let service = AIService()
+        XCTAssertNotNil(service)
+        XCTAssertFalse(service.isGenerating)
+        XCTAssertEqual(service.generationProgress, 0)
+        XCTAssertNil(service.error)
+        XCTAssertTrue(service.messages.isEmpty)
+    }
+
+    func testGenerationTaskEnum() {
+        let tasks = AIService.GenerationTask.allCases
+        XCTAssertEqual(tasks.count, 4)
+        XCTAssertTrue(tasks.contains(.sketchToRender))
+        XCTAssertTrue(tasks.contains(.printGeneration))
+        XCTAssertTrue(tasks.contains(.recolor))
+        XCTAssertTrue(tasks.contains(.modelPreview))
+    }
+
+    func testDesignProjectDefaultValues() {
+        let project = DesignProject(name: "Test")
+
+        XCTAssertEqual(project.description, "")
+        XCTAssertNil(project.selectedCroquisID)
+        XCTAssertNil(project.thumbnailData)
+        XCTAssertNotNil(project.id)
+        XCTAssertNotNil(project.createdAt)
+        XCTAssertNotNil(project.updatedAt)
+    }
+
+    func testCanvasLayerDefaultValues() {
+        let layer = CanvasLayer(name: "Test")
+
+        XCTAssertEqual(layer.drawingData, Data())
+        XCTAssertEqual(layer.blendMode, .normal)
+        XCTAssertNotNil(layer.id)
+    }
 }
+
+#if os(iOS) && compiler(>=6.0)
+import FoundationModels
+
+@available(iOS 18.0, macOS 15.0, *)
+final class OnDeviceAIServiceTests: XCTestCase {
+    func testOnDeviceAIServiceInitialization() {
+        let service = OnDeviceAIService()
+        XCTAssertNotNil(service)
+        XCTAssertFalse(service.isProcessing)
+        XCTAssertNil(service.lastError)
+    }
+
+    func testDesignContextCreation() {
+        let context = DesignContext(
+            projectName: "Test Project",
+            selectedCroquis: nil,
+            selectedFabrics: [],
+            layerCount: 3
+        )
+
+        XCTAssertEqual(context.projectName, "Test Project")
+        XCTAssertNil(context.selectedCroquis)
+        XCTAssertTrue(context.selectedFabrics.isEmpty)
+        XCTAssertEqual(context.layerCount, 3)
+    }
+}
+#endif
