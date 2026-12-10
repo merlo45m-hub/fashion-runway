@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
-from uuid import uuid4
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, Header
+from uuid import uuid4, UUID
 from datetime import datetime, timezone
+from typing import Optional
 
 from app.schemas.generation import (
     GenerationRequest,
@@ -14,17 +15,27 @@ from app.services.credit_manager import CreditManager, get_credit_manager
 router = APIRouter()
 
 
+async def get_user_id(authorization: Optional[str] = Header(None)) -> Optional[str]:
+    """Extract user ID from Supabase JWT token."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    # In production, verify JWT and extract user_id
+    # For now, return a placeholder - actual implementation would decode JWT
+    return None
+
+
 @router.post("/", response_model=GenerationResponse)
 async def generate(
     request: GenerationRequest,
     background_tasks: BackgroundTasks,
     credit_manager: CreditManager = Depends(get_credit_manager),
+    user_id: Optional[str] = Depends(get_user_id),
 ):
     job_id = uuid4()
 
     credits_required = _estimate_credits(request.task)
 
-    has_credits = await credit_manager.check_and_reserve(job_id, credits_required)
+    has_credits = await credit_manager.check_and_reserve(job_id, credits_required, user_id)
     if not has_credits:
         raise HTTPException(
             status_code=402,
@@ -43,13 +54,14 @@ async def generate(
         updated_at=datetime.now(timezone.utc),
     )
 
-    await _save_job(job)
+    await _save_job(job, user_id)
 
     background_tasks.add_task(
         _process_generation_job,
         job_id=job_id,
         request=request,
         provider=provider,
+        user_id=user_id,
     )
 
     return GenerationResponse(
@@ -60,15 +72,16 @@ async def generate(
 
 
 @router.post("/{job_id}/cancel")
-async def cancel_generation(job_id: str):
+async def cancel_generation(job_id: UUID):
     await _update_job_status(job_id, JobStatus.CANCELLED)
-    return {"job_id": job_id, "status": JobStatus.CANCELLED}
+    return {"job_id": str(job_id), "status": JobStatus.CANCELLED}
 
 
 async def _process_generation_job(
-    job_id: uuid4,
+    job_id: UUID,
     request: GenerationRequest,
     provider: str,
+    user_id: Optional[str] = None,
 ):
     await _update_job_status(job_id, JobStatus.PROCESSING)
 
@@ -107,7 +120,7 @@ async def _call_provider(
     provider: str,
     task: str,
     prompt: str,
-    image_url: str | None,
+    image_url: Optional[str],
     parameters: dict,
 ) -> list[str]:
     if provider == "fal":
@@ -122,15 +135,18 @@ async def _call_provider(
         raise ValueError(f"Unknown provider: {provider}")
 
 
-async def _save_job(job: JobResponse) -> None:
+async def _save_job(job: JobResponse, user_id: Optional[str] = None) -> None:
     from app.config import settings
     from supabase import create_client
 
     supabase = create_client(settings.supabase_url, settings.supabase_service_role_key)
-    supabase.table("generation_jobs").insert(job.model_dump(mode="json")).execute()
+    data = job.model_dump(mode="json")
+    if user_id:
+        data["user_id"] = user_id
+    supabase.table("generation_jobs").insert(data).execute()
 
 
-async def _update_job_status(job_id: uuid4, status: JobStatus) -> None:
+async def _update_job_status(job_id: UUID, status: JobStatus) -> None:
     from app.config import settings
     from supabase import create_client
     from datetime import datetime, timezone
@@ -142,7 +158,7 @@ async def _update_job_status(job_id: uuid4, status: JobStatus) -> None:
     }).eq("job_id", str(job_id)).execute()
 
 
-async def _complete_job(job_id: uuid4, result_urls: list[str]) -> None:
+async def _complete_job(job_id: UUID, result_urls: list[str]) -> None:
     from app.config import settings
     from supabase import create_client
     from datetime import datetime, timezone
@@ -156,7 +172,7 @@ async def _complete_job(job_id: uuid4, result_urls: list[str]) -> None:
     }).eq("job_id", str(job_id)).execute()
 
 
-async def _fail_job(job_id: uuid4, error: str) -> None:
+async def _fail_job(job_id: UUID, error: str) -> None:
     from app.config import settings
     from supabase import create_client
     from datetime import datetime, timezone
@@ -171,10 +187,10 @@ async def _fail_job(job_id: uuid4, error: str) -> None:
 
 async def _send_webhook(
     webhook_url: str,
-    job_id: uuid4,
+    job_id: UUID,
     status: JobStatus,
     result_urls: list[str],
-    error: str | None = None,
+    error: Optional[str] = None,
 ) -> None:
     import httpx
 
