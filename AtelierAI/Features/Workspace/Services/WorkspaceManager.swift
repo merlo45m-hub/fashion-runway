@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Combine
+import UIKit
 
 @MainActor
 final class WorkspaceManager: ObservableObject {

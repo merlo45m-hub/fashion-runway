@@ -207,7 +207,7 @@ final class StoreManager: ObservableObject {
         }
     }
 
-    private func handleTransactionUpdate(_ result: StoreKit.VerificationResult<Transaction>) async {
+    private func handleTransactionUpdate(_ result: StoreKit.VerificationResult<StoreKit.Transaction>) async {
         do {
             let transaction = try checkVerified(result)
             await handleSuccessfulPurchase(transaction)
@@ -217,7 +217,7 @@ final class StoreManager: ObservableObject {
         }
     }
 
-    private func handleSuccessfulPurchase(_ transaction: Transaction) async {
+    private func handleSuccessfulPurchase(_ transaction: StoreKit.Transaction) async {
         purchasedProducts.insert(transaction.productID)
 
         if subscriptionProducts.contains(transaction.productID) {
@@ -362,7 +362,7 @@ enum PremiumFeature: String, CaseIterable {
 // MARK: - Purchase Result
 
 enum PurchaseResult: Equatable {
-    case success(Transaction)
+    case success(StoreKit.Transaction)
     case cancelled
     case pending
     case failed(Error)

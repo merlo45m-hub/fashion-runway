@@ -25,7 +25,7 @@ final class MetricKitService: NSObject, ObservableObject {
     private let logger = Logger(subsystem: "com.atelierai.app", category: "MetricKit")
     private let maxPayloads = 100
 
-    private init() {
+    private override init() {
         self.isOptedIn = UserDefaults.standard.bool(forKey: "telemetry_opted_in")
         loadLocalData()
         if isOptedIn {
