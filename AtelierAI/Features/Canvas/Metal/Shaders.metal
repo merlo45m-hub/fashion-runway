@@ -319,7 +319,7 @@ float3 applyBlendMode(uint mode, float3 base, float3 blend, float opacity) {
 
 fragment float4 layerFragment(
     LayerVertexOut in [[stage_in]],
-    texture2d<float> layerTexture [[texture(0)]],
+    texture2d<float, access::read> layerTexture [[texture(0)]],
     constant LayerFragmentUniforms& uniforms [[buffer(0)]]
 ) {
     float4 texColor = layerTexture.read(in.texCoord);
