@@ -33,6 +33,7 @@ targets:
           - AtelierAI.entitlements
           - "**/*.md"
           - Features/Security/ModelSigning.swift
+          - Features/Workspace/Views/WorkspaceView.swift
       - path: AtelierAIUI/Plugins
     dependencies:
       - package: AtelierAIUI
