@@ -222,7 +222,6 @@ struct MetalCanvasView: View {
     private func decodeStroke(_ data: Data) -> RenderStroke? {
         return try? JSONDecoder().decode(RenderStroke.self, from: data)
     }
-}
 
 // MARK: - Metal Canvas Representable
 
