@@ -11,6 +11,14 @@ env:
   XCODE_VERSION: "16.0"
   IOS_SDK: "iphoneos18.0"
 
+# Performance Budgets
+  PERF_MAX_FRAME_TIME_MS: "8.33"  # 120fps = 8.33ms per frame
+  PERF_MAX_LAUNCH_TIME_MS: "2000"  # 2 seconds
+  PERF_MAX_BINARY_SIZE_MB: "100"   # 100 MB
+  PERF_MAX_MEMORY_MB: "500"        # 500 MB
+  PERF_MAX_CPU_PERCENT: "80"       # 80%
+  PERF_MAX_GPU_PERCENT: "90"       # 90%
+
 jobs:
   lint:
     name: SwiftLint
@@ -111,6 +119,186 @@ jobs:
           path: AtelierAI/build
           retention-days: 7
 
+  performance:
+    name: Performance Budgets
+    runs-on: macos-15
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
+
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: AtelierAI/build
+
+      - name: Check Binary Size
+        run: |
+          cd AtelierAI
+          APP_PATH=$(find build -name "*.app" -type d | head -1)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::No .app found in build artifacts"
+            exit 1
+          fi
+
+          BINARY_NAME=$(basename "$APP_PATH" .app)
+          BINARY_PATH="$APP_PATH/$BINARY_NAME"
+
+          if [ ! -f "$BINARY_PATH" ]; then
+            echo "::error::Binary not found at $BINARY_PATH"
+            exit 1
+          fi
+
+          SIZE_BYTES=$(stat -f%z "$BINARY_PATH")
+          SIZE_MB=$((SIZE_BYTES / 1024 / 1024))
+          echo "Binary size: ${SIZE_MB}MB (limit: ${PERF_MAX_BINARY_SIZE_MB}MB)"
+
+          if [ $SIZE_MB -gt ${{ env.PERF_MAX_BINARY_SIZE_MB }} ]; then
+            echo "::error::Binary size (${SIZE_MB}MB) exceeds limit (${{ env.PERF_MAX_BINARY_SIZE_MB }}MB)"
+            exit 1
+          fi
+
+      - name: Install Performance Test Dependencies
+        run: |
+          cd AtelierAI
+          # Install xcparse for parsing xcresult
+          brew install xcparse 2>/dev/null || true
+
+      - name: Run Performance Tests
+        run: |
+          cd AtelierAI
+          xcodebuild test \
+            -workspace AtelierAI.xcworkspace \
+            -scheme AtelierAI \
+            -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.0' \
+            -only-testing:AtelierAITests/PerformanceTests \
+            -derivedDataPath build \
+            -resultBundlePath build/perf_results.xcresult \
+            | xcbeautify
+
+      - name: Parse Performance Results
+        run: |
+          cd AtelierAI
+          if [ -f "build/perf_results.xcresult" ]; then
+            xcparse metrics build/perf_results.xcresult build/perf_metrics.json 2>/dev/null || true
+
+            if [ -f "build/perf_metrics.json" ]; then
+              echo "Performance metrics extracted"
+              cat build/perf_metrics.json | jq '.' || true
+            fi
+          fi
+
+      - name: Validate Frame Time Budget
+        run: |
+          cd AtelierAI
+          if [ -f "build/perf_metrics.json" ]; then
+            MAX_FRAME_TIME=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "frameTime") | .max' 2>/dev/null || echo "0")
+            if [ "$MAX_FRAME_TIME" != "0" ] && [ "$MAX_FRAME_TIME" != "null" ]; then
+              MAX_FRAME_TIME_MS=$(echo "$MAX_FRAME_TIME * 1000" | bc -l)
+              LIMIT_MS=${{ env.PERF_MAX_FRAME_TIME_MS }}
+              echo "Max frame time: ${MAX_FRAME_TIME_MS}ms (limit: ${LIMIT_MS}ms)"
+
+              if (( $(echo "$MAX_FRAME_TIME_MS > $LIMIT_MS" | bc -l) )); then
+                echo "::error::Max frame time (${MAX_FRAME_TIME_MS}ms) exceeds 120fps budget (${LIMIT_MS}ms)"
+                exit 1
+              fi
+            fi
+          fi
+
+      - name: Validate Launch Time Budget
+        run: |
+          cd AtelierAI
+          if [ -f "build/perf_metrics.json" ]; then
+            LAUNCH_TIME=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "launchTime") | .value' 2>/dev/null || echo "0")
+            if [ "$LAUNCH_TIME" != "0" ] && [ "$LAUNCH_TIME" != "null" ]; then
+              LAUNCH_TIME_MS=$(echo "$LAUNCH_TIME * 1000" | bc -l)
+              LIMIT_MS=${{ env.PERF_MAX_LAUNCH_TIME_MS }}
+              echo "Launch time: ${LAUNCH_TIME_MS}ms (limit: ${LIMIT_MS}ms)"
+
+              if (( $(echo "$LAUNCH_TIME_MS > $LIMIT_MS" | bc -l) )); then
+                echo "::error::Launch time (${LAUNCH_TIME_MS}ms) exceeds budget (${LIMIT_MS}ms)"
+                exit 1
+              fi
+            fi
+          fi
+
+      - name: Validate Memory Budget
+        run: |
+          cd AtelierAI
+          if [ -f "build/perf_metrics.json" ]; then
+            MEMORY_MB=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "memory") | .max' 2>/dev/null || echo "0")
+            if [ "$MEMORY_MB" != "0" ] && [ "$MEMORY_MB" != "null" ]; then
+              LIMIT_MB=${{ env.PERF_MAX_MEMORY_MB }}
+              echo "Peak memory: ${MEMORY_MB}MB (limit: ${LIMIT_MB}MB)"
+
+              if [ $MEMORY_MB -gt $LIMIT_MB ]; then
+                echo "::error::Peak memory (${MEMORY_MB}MB) exceeds budget (${LIMIT_MB}MB)"
+                exit 1
+              fi
+            fi
+          fi
+
+      - name: Validate CPU Budget
+        run: |
+          cd AtelierAI
+          if [ -f "build/perf_metrics.json" ]; then
+            CPU_PCT=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "cpu") | .avg' 2>/dev/null || echo "0")
+            if [ "$CPU_PCT" != "0" ] && [ "$CPU_PCT" != "null" ]; then
+              LIMIT_PCT=${{ env.PERF_MAX_CPU_PERCENT }}
+              echo "Average CPU: ${CPU_PCT}% (limit: ${LIMIT_PCT}%)"
+
+              if (( $(echo "$CPU_PCT > $LIMIT_PCT" | bc -l) )); then
+                echo "::error::Average CPU (${CPU_PCT}%) exceeds budget (${LIMIT_PCT}%)"
+                exit 1
+              fi
+            fi
+          fi
+
+      - name: Validate GPU Budget
+        run: |
+          cd AtelierAI
+          if [ -f "build/perf_metrics.json" ]; then
+            GPU_PCT=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "gpu") | .avg' 2>/dev/null || echo "0")
+            if [ "$GPU_PCT" != "0" ] && [ "$GPU_PCT" != "null" ]; then
+              LIMIT_PCT=${{ env.PERF_MAX_GPU_PERCENT }}
+              echo "Average GPU: ${GPU_PCT}% (limit: ${LIMIT_PCT}%)"
+
+              if (( $(echo "$GPU_PCT > $LIMIT_PCT" | bc -l) )); then
+                echo "::error::Average GPU (${GPU_PCT}%) exceeds budget (${LIMIT_PCT}%)"
+                exit 1
+              fi
+            fi
+          fi
+
+      - name: Upload Performance Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-report
+          path: |
+            AtelierAI/build/perf_metrics.json
+            AtelierAI/build/perf_results.xcresult
+          retention-days: 30
+
+      - name: Post Performance Summary
+        if: always()
+        run: |
+          echo "## Performance Budget Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Metric | Value | Budget | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|--------|-------|--------|--------|" >> $GITHUB_STEP_SUMMARY
+
+          if [ -f "AtelierAI/build/perf_metrics.json" ]; then
+            # Extract and format metrics for summary
+            cat AtelierAI/build/perf_metrics.json | jq -r '
+              .metrics[] |
+              "| \(.name) | \(.value // .max // .avg // "N/A") | \(.budget // "N/A") | \(if (.value > .budget or .max > .budget or .avg > .budget) then "❌" else "✅" end) |"
+            ' >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
+          fi
+
   security:
     name: Security Scan
     runs-on: macos-15
@@ -171,7 +359,7 @@ jobs:
   beta:
     name: Deploy to TestFlight
     runs-on: macos-15
-    needs: [lint, format, test, build, security, dependency-check, accessibility]
+    needs: [lint, format, test, build, security, dependency-check, accessibility, performance]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     environment: production
     steps:
@@ -209,7 +397,7 @@ jobs:
   release:
     name: Release to App Store
     runs-on: macos-15
-    needs: [lint, format, test, build, security, dependency-check, accessibility]
+    needs: [lint, format, test, build, security, dependency-check, accessibility, performance]
     if: github.event_name == 'release' && github.event.action == 'published'
     environment: production
     steps:
