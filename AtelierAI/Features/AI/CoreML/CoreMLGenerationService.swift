@@ -284,9 +284,9 @@ public final class CoreMLGenerationService: ObservableObject {
                 let refinedImages = try await refiner.generate(
                     prompt: request.prompt,
                     negativePrompt: request.negativePrompt,
-                    initImage: baseImages[0],
                     steps: 15,
                     guidanceScale: request.guidanceScale,
+                    initImage: baseImages[0],
                     strength: 0.3,
                     progressHandler: { [weak self] progress, step, total in
                         Task { @MainActor in
@@ -306,12 +306,12 @@ public final class CoreMLGenerationService: ObservableObject {
                     negativePrompt: request.negativePrompt,
                     width: request.width,
                     height: request.height,
-                    initImage: initImage,
-                    strength: request.strength,
                     steps: request.steps,
                     guidanceScale: request.guidanceScale,
                     seed: request.seed,
                     scheduler: request.schedulerType,
+                    initImage: initImage,
+                    strength: request.strength,
                     progressHandler: { [weak self] progress, step, total in
                         Task { @MainActor in
                             self?.generationState = .generating(progress: progress, step: step, totalSteps: total)
@@ -330,12 +330,12 @@ public final class CoreMLGenerationService: ObservableObject {
                     negativePrompt: request.negativePrompt,
                     width: request.width,
                     height: request.height,
-                    initImage: initImage,
-                    mask: mask,
                     steps: request.steps,
-                    guidanceScale: request.guidanceScale,
-                    seed: request.seed,
-                    scheduler: request.schedulerType,
+guidanceScale: request.guidanceScale,
+seed: request.seed,
+scheduler: request.schedulerType,
+initImage: initImage,
+mask: mask,
                     progressHandler: { [weak self] progress, step, total in
                         Task { @MainActor in
                             self?.generationState = .generating(progress: progress, step: step, totalSteps: total)
@@ -389,8 +389,8 @@ public final class CoreMLGenerationService: ObservableObject {
 
     public func getAvailableDiskSpace() -> Int64 {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let values = try? docs.resourceValues(forKeys: [.volumeAvailableCapacityKey])
-        return Int64(values?.volumeAvailableCapacityKey ?? 0)
+        let values = try? docs.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsage])
+        return Int64(values?.volumeAvailableCapacityForImportantUsage ?? 0)
     }
 
     // MARK: - Private Helpers
@@ -542,5 +542,18 @@ private final class StableDiffusionPipeline {
 extension CoreMLGenerationService.GenerationError: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.code == rhs.code && lhs.message == rhs.message
+    }
+}
+
+extension CoreMLGenerationService.GenerationState: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        String(describing: lhs) == String(describing: rhs)
+    }
+}
+
+extension CoreMLGenerationService {
+    var isGenerating: Bool {
+        if case .generating = generationState { return true }
+        return false
     }
 }

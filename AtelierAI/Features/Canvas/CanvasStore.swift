@@ -54,7 +54,7 @@ final class CanvasStore: ObservableObject {
         guard var project = currentProject,
               let index = project.layers.firstIndex(where: { $0.id == layer.id }) else { return }
         var newLayer = CanvasLayer(name: "\(layer.name) Copy")
-        newLayer.drawingData = layer.drawingData
+        newLayer.strokes = layer.strokes
         newLayer.opacity = layer.opacity
         newLayer.blendMode = layer.blendMode
         project.layers.insert(newLayer, at: index + 1)
@@ -83,7 +83,7 @@ final class CanvasStore: ObservableObject {
         currentProject = project
     }
 
-    func updateLayerOpacity(_ layer: CanvasLayer, opacity: Double) {
+    func updateLayerOpacity(_ layer: CanvasLayer, opacity: Float) {
         guard var project = currentProject,
               let index = project.layers.firstIndex(where: { $0.id == layer.id }) else { return }
         project.layers[index].opacity = opacity
@@ -102,7 +102,7 @@ final class CanvasStore: ObservableObject {
     func updateLayerDrawing(_ layer: CanvasLayer, drawing: PKDrawing) {
         guard var project = currentProject,
               let index = project.layers.firstIndex(where: { $0.id == layer.id }) else { return }
-        project.layers[index].drawingData = drawing.dataRepresentation()
+        project.layers[index].strokes = [drawing.dataRepresentation()]
         project.updatedAt = Date()
         currentProject = project
     }
