@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 import Combine
-import MetalCanvasRenderer
 
 // MARK: - Metal Canvas Store
 

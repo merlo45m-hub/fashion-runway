@@ -4,7 +4,6 @@ import Combine
 import CoreML
 import Vision
 import UIKit
-import CoreMLGenerationService
 
 // MARK: - Stroke (for canvas rendering)
 
