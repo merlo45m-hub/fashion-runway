@@ -1,0 +1,65 @@
+name: AtelierAI
+options:
+  bundleIdPrefix: com.atelierai
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  AtelierAIUI:
+    path: AtelierAIUI
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios.git
+    from: 5.0.0
+  Automerge:
+    url: https://github.com/automerge/automerge-swift.git
+    from: 2.0.0
+  Collections:
+    url: https://github.com/apple/swift-collections.git
+    from: 1.0.0
+targets:
+  AtelierAI:
+    type: application
+    platform: iOS
+    sources:
+      - path: AtelierAI
+        excludes:
+          - Platforms
+          - Scripts
+          - Docs
+          - AtelierAITests
+          - Package.swift
+          - PHASE3_SUMMARY.md
+          - Info.plist
+          - AtelierAI.entitlements
+          - "**/*.md"
+    dependencies:
+      - package: AtelierAIUI
+      - package: RevenueCat
+      - package: Automerge
+      - package: Collections
+        product: OrderedCollections
+    settings:
+      base:
+        INFOPLIST_FILE: AtelierAI/Info.plist
+        CODE_SIGN_ENTITLEMENTS: AtelierAI/AtelierAI.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.atelierai.app
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+  AtelierAITests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AtelierAI/AtelierAITests
+    dependencies:
+      - target: AtelierAI
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  AtelierAI:
+    build:
+      targets:
+        AtelierAI: all
+    test:
+      targets:
+        - AtelierAITests

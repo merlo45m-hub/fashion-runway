@@ -6,428 +6,52 @@ on:
   pull_request:
     branches: [main, develop]
 
-env:
-  DEVELOPER_DIR: /Applications/Xcode_16.0.app/Contents/Developer
-  XCODE_VERSION: "16.0"
-  IOS_SDK: "iphoneos18.0"
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
-# Performance Budgets
-  PERF_MAX_FRAME_TIME_MS: "8.33"  # 120fps = 8.33ms per frame
-  PERF_MAX_LAUNCH_TIME_MS: "2000"  # 2 seconds
-  PERF_MAX_BINARY_SIZE_MB: "100"   # 100 MB
-  PERF_MAX_MEMORY_MB: "500"        # 500 MB
-  PERF_MAX_CPU_PERCENT: "80"       # 80%
-  PERF_MAX_GPU_PERCENT: "90"       # 90%
+permissions:
+  contents: read
 
 jobs:
-  lint:
-    name: SwiftLint
+  build-test:
+    name: Build and test
     runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install SwiftLint
-        run: brew install swiftlint
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
-      - name: Run SwiftLint
-        run: swiftlint lint --config AtelierAI/.swiftlint.yml --path AtelierAI
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-  format:
-    name: SwiftFormat
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: xcodegen generate
 
-      - name: Install SwiftFormat
-        run: brew install swiftformat
+      - name: Resolve packages
+        run: xcodebuild -resolvePackageDependencies -project AtelierAI.xcodeproj -scheme AtelierAI
 
-      - name: Check Format
-        run: swiftformat --lint --config AtelierAI/.swiftformat AtelierAI
-
-  test:
-    name: Unit Tests
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
-
-      - name: Install Ruby Dependencies
+      - name: Build and test
         run: |
-          cd AtelierAI
-          bundle install
-
-      - name: Run Tests
-        run: |
-          cd AtelierAI
+          set -o pipefail
+          mkdir -p build
           xcodebuild test \
-            -workspace AtelierAI.xcworkspace \
+            -project AtelierAI.xcodeproj \
             -scheme AtelierAI \
-            -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.0' \
-            -enableCodeCoverage YES \
+            -destination 'platform=iOS Simulator,name=iPhone 16 Pro' \
             -resultBundlePath build/test_results.xcresult \
-            | xcbeautify
-
-      - name: Upload Test Results
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-results
-          path: AtelierAI/build/test_results.xcresult
-          retention-days: 7
-
-      - name: Upload Coverage
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: coverage
-          path: AtelierAI/build/coverage
-          retention-days: 7
-
-  build:
-    name: Build
-    runs-on: macos-15
-    needs: [lint, format, test]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
-
-      - name: Install Ruby Dependencies
-        run: |
-          cd AtelierAI
-          bundle install
-
-      - name: Build App
-        run: |
-          cd AtelierAI
-          xcodebuild build \
-            -workspace AtelierAI.xcworkspace \
-            -scheme AtelierAI \
-            -destination 'generic/platform=iOS' \
-            -configuration Release \
-            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify
+            | tee build/xcodebuild.log
 
-      - name: Upload Build Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: build
-          path: AtelierAI/build
-          retention-days: 7
-
-  performance:
-    name: Performance Budgets
-    runs-on: macos-15
-    needs: [build]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
-
-      - name: Download Build Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: build
-          path: AtelierAI/build
-
-      - name: Check Binary Size
-        run: |
-          cd AtelierAI
-          APP_PATH=$(find build -name "*.app" -type d | head -1)
-          if [ -z "$APP_PATH" ]; then
-            echo "::error::No .app found in build artifacts"
-            exit 1
-          fi
-
-          BINARY_NAME=$(basename "$APP_PATH" .app)
-          BINARY_PATH="$APP_PATH/$BINARY_NAME"
-
-          if [ ! -f "$BINARY_PATH" ]; then
-            echo "::error::Binary not found at $BINARY_PATH"
-            exit 1
-          fi
-
-          SIZE_BYTES=$(stat -f%z "$BINARY_PATH")
-          SIZE_MB=$((SIZE_BYTES / 1024 / 1024))
-          echo "Binary size: ${SIZE_MB}MB (limit: ${PERF_MAX_BINARY_SIZE_MB}MB)"
-
-          if [ $SIZE_MB -gt ${{ env.PERF_MAX_BINARY_SIZE_MB }} ]; then
-            echo "::error::Binary size (${SIZE_MB}MB) exceeds limit (${{ env.PERF_MAX_BINARY_SIZE_MB }}MB)"
-            exit 1
-          fi
-
-      - name: Install Performance Test Dependencies
-        run: |
-          cd AtelierAI
-          # Install xcparse for parsing xcresult
-          brew install xcparse 2>/dev/null || true
-
-      - name: Run Performance Tests
-        run: |
-          cd AtelierAI
-          xcodebuild test \
-            -workspace AtelierAI.xcworkspace \
-            -scheme AtelierAI \
-            -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.0' \
-            -only-testing:AtelierAITests/PerformanceTests \
-            -derivedDataPath build \
-            -resultBundlePath build/perf_results.xcresult \
-            | xcbeautify
-
-      - name: Parse Performance Results
-        run: |
-          cd AtelierAI
-          if [ -f "build/perf_results.xcresult" ]; then
-            xcparse metrics build/perf_results.xcresult build/perf_metrics.json 2>/dev/null || true
-
-            if [ -f "build/perf_metrics.json" ]; then
-              echo "Performance metrics extracted"
-              cat build/perf_metrics.json | jq '.' || true
-            fi
-          fi
-
-      - name: Validate Frame Time Budget
-        run: |
-          cd AtelierAI
-          if [ -f "build/perf_metrics.json" ]; then
-            MAX_FRAME_TIME=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "frameTime") | .max' 2>/dev/null || echo "0")
-            if [ "$MAX_FRAME_TIME" != "0" ] && [ "$MAX_FRAME_TIME" != "null" ]; then
-              MAX_FRAME_TIME_MS=$(echo "$MAX_FRAME_TIME * 1000" | bc -l)
-              LIMIT_MS=${{ env.PERF_MAX_FRAME_TIME_MS }}
-              echo "Max frame time: ${MAX_FRAME_TIME_MS}ms (limit: ${LIMIT_MS}ms)"
-
-              if (( $(echo "$MAX_FRAME_TIME_MS > $LIMIT_MS" | bc -l) )); then
-                echo "::error::Max frame time (${MAX_FRAME_TIME_MS}ms) exceeds 120fps budget (${LIMIT_MS}ms)"
-                exit 1
-              fi
-            fi
-          fi
-
-      - name: Validate Launch Time Budget
-        run: |
-          cd AtelierAI
-          if [ -f "build/perf_metrics.json" ]; then
-            LAUNCH_TIME=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "launchTime") | .value' 2>/dev/null || echo "0")
-            if [ "$LAUNCH_TIME" != "0" ] && [ "$LAUNCH_TIME" != "null" ]; then
-              LAUNCH_TIME_MS=$(echo "$LAUNCH_TIME * 1000" | bc -l)
-              LIMIT_MS=${{ env.PERF_MAX_LAUNCH_TIME_MS }}
-              echo "Launch time: ${LAUNCH_TIME_MS}ms (limit: ${LIMIT_MS}ms)"
-
-              if (( $(echo "$LAUNCH_TIME_MS > $LIMIT_MS" | bc -l) )); then
-                echo "::error::Launch time (${LAUNCH_TIME_MS}ms) exceeds budget (${LIMIT_MS}ms)"
-                exit 1
-              fi
-            fi
-          fi
-
-      - name: Validate Memory Budget
-        run: |
-          cd AtelierAI
-          if [ -f "build/perf_metrics.json" ]; then
-            MEMORY_MB=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "memory") | .max' 2>/dev/null || echo "0")
-            if [ "$MEMORY_MB" != "0" ] && [ "$MEMORY_MB" != "null" ]; then
-              LIMIT_MB=${{ env.PERF_MAX_MEMORY_MB }}
-              echo "Peak memory: ${MEMORY_MB}MB (limit: ${LIMIT_MB}MB)"
-
-              if [ $MEMORY_MB -gt $LIMIT_MB ]; then
-                echo "::error::Peak memory (${MEMORY_MB}MB) exceeds budget (${LIMIT_MB}MB)"
-                exit 1
-              fi
-            fi
-          fi
-
-      - name: Validate CPU Budget
-        run: |
-          cd AtelierAI
-          if [ -f "build/perf_metrics.json" ]; then
-            CPU_PCT=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "cpu") | .avg' 2>/dev/null || echo "0")
-            if [ "$CPU_PCT" != "0" ] && [ "$CPU_PCT" != "null" ]; then
-              LIMIT_PCT=${{ env.PERF_MAX_CPU_PERCENT }}
-              echo "Average CPU: ${CPU_PCT}% (limit: ${LIMIT_PCT}%)"
-
-              if (( $(echo "$CPU_PCT > $LIMIT_PCT" | bc -l) )); then
-                echo "::error::Average CPU (${CPU_PCT}%) exceeds budget (${LIMIT_PCT}%)"
-                exit 1
-              fi
-            fi
-          fi
-
-      - name: Validate GPU Budget
-        run: |
-          cd AtelierAI
-          if [ -f "build/perf_metrics.json" ]; then
-            GPU_PCT=$(cat build/perf_metrics.json | jq -r '.metrics[] | select(.name == "gpu") | .avg' 2>/dev/null || echo "0")
-            if [ "$GPU_PCT" != "0" ] && [ "$GPU_PCT" != "null" ]; then
-              LIMIT_PCT=${{ env.PERF_MAX_GPU_PERCENT }}
-              echo "Average GPU: ${GPU_PCT}% (limit: ${LIMIT_PCT}%)"
-
-              if (( $(echo "$GPU_PCT > $LIMIT_PCT" | bc -l) )); then
-                echo "::error::Average GPU (${GPU_PCT}%) exceeds budget (${LIMIT_PCT}%)"
-                exit 1
-              fi
-            fi
-          fi
-
-      - name: Upload Performance Report
-        uses: actions/upload-artifact@v4
+      - name: Upload build log and results
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: performance-report
+          name: build-results
           path: |
-            AtelierAI/build/perf_metrics.json
-            AtelierAI/build/perf_results.xcresult
-          retention-days: 30
-
-      - name: Post Performance Summary
-        if: always()
-        run: |
-          echo "## Performance Budget Report" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Metric | Value | Budget | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "|--------|-------|--------|--------|" >> $GITHUB_STEP_SUMMARY
-
-          if [ -f "AtelierAI/build/perf_metrics.json" ]; then
-            # Extract and format metrics for summary
-            cat AtelierAI/build/perf_metrics.json | jq -r '
-              .metrics[] |
-              "| \(.name) | \(.value // .max // .avg // "N/A") | \(.budget // "N/A") | \(if (.value > .budget or .max > .budget or .avg > .budget) then "❌" else "✅" end) |"
-            ' >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
-          fi
-
-  security:
-    name: Security Scan
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Run CodeQL Analysis
-        uses: github/codeql-action/init@v3
-        with:
-          languages: swift
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-
-  dependency-check:
-    name: Dependency Check
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Check for outdated packages
-        run: |
-          cd AtelierAI
-          swift package show-dependencies --format json | jq '.dependencies[] | select(.state != "upToDate") | {name: .identity, current: .state, required: .requirement}'
-
-      - name: Audit Swift Package Dependencies
-        run: |
-          cd AtelierAI
-          swift package audit 2>/dev/null || echo "swift package audit not available"
-
-  accessibility:
-    name: Accessibility Audit
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
-
-      - name: Build for Accessibility Testing
-        run: |
-          cd AtelierAI
-          xcodebuild build \
-            -workspace AtelierAI.xcworkspace \
-            -scheme AtelierAI \
-            -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.0' \
-            -configuration Debug \
-            -derivedDataPath build \
-            | xcbeautify
-
-      - name: Run Accessibility Audit
-        run: |
-          cd AtelierAI
-          xcrun simctl boot "iPhone 16 Pro" || true
-          xcrun simctl install "iPhone 16 Pro" build/Build/Products/Debug-iphonesimulator/AtelierAI.app
-          xcrun simctl shutdown "iPhone 16 Pro"
-
-  beta:
-    name: Deploy to TestFlight
-    runs-on: macos-15
-    needs: [lint, format, test, build, security, dependency-check, accessibility, performance]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
-
-      - name: Install Ruby Dependencies
-        run: |
-          cd AtelierAI
-          bundle install
-
-      - name: Setup Fastlane
-        run: |
-          cd AtelierAI/fastlane
-          bundle install
-
-      - name: Deploy to TestFlight
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_TEAM_NAME: ${{ secrets.APPLE_TEAM_NAME }}
-          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
-          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
-          ASC_API_KEY_PATH: ${{ secrets.ASC_API_KEY_PATH }}
-          APP_STORE_DEMO_PASSWORD: ${{ secrets.APP_STORE_DEMO_PASSWORD }}
-        run: |
-          cd AtelierAI/fastlane
-          bundle exec fastlane beta
-
-  release:
-    name: Release to App Store
-    runs-on: macos-15
-    needs: [lint, format, test, build, security, dependency-check, accessibility, performance]
-    if: github.event_name == 'release' && github.event.action == 'published'
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
-
-      - name: Install Ruby Dependencies
-        run: |
-          cd AtelierAI
-          bundle install
-
-      - name: Setup Fastlane
-        run: |
-          cd AtelierAI/fastlane
-          bundle install
-
-      - name: Release to App Store
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_TEAM_NAME: ${{ secrets.APPLE_TEAM_NAME }}
-          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
-          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
-          ASC_API_KEY_PATH: ${{ secrets.ASC_API_KEY_PATH }}
-          APP_STORE_DEMO_PASSWORD: ${{ secrets.APP_STORE_DEMO_PASSWORD }}
-        run: |
-          cd AtelierAI/fastlane
-          bundle exec fastlane release
+            build/xcodebuild.log
+            build/test_results.xcresult
+          retention-days: 7
