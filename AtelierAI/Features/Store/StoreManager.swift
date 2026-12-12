@@ -81,7 +81,7 @@ final class StoreManager: ObservableObject {
                     description: product.description,
                     price: product.displayPrice,
                     priceLocale: product.priceFormatStyle.locale,
-                    type: product.type,
+                    type: product.type == .subscription ? .autoRenewable : .nonConsumable,
                     subscriptionPeriod: product.subscription?.subscriptionPeriod,
                     introductoryOffer: product.subscription?.introductoryOffer
                 )

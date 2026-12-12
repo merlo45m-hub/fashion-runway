@@ -1148,9 +1148,8 @@ extension TechPackExporter {
             nodes: [GLTFNode(name: "Canvas", mesh: 0, translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1])],
             meshes: [GLTFMesh(name: "CanvasPlane", primitives: [GLTFPrimitive(
                 attributes: GLTFAttributes(POSITION: 0, NORMAL: 1, TEXCOORD_0: 2),
-                material: 0,
-                children: []
-            )])],
+                material: 0
+            )], children: [])],
             materials: [GLTFMaterial(
                 name: "CanvasMaterial",
                 pbrMetallicRoughness: GLTFPBRMetallicRoughness(
@@ -1168,9 +1167,9 @@ extension TechPackExporter {
             images: [GLTFImage(uri: "canvas.png", mimeType: "image/png")],
             accessors: [
                 GLTFAccessor(bufferView: 0, componentType: 5126, count: 4, type: "VEC3", min: [0, 0, 0], max: [canvasWidth, canvasHeight, 0]),
-                GLTFAccessor(bufferView: 1, componentType: 5126, count: 4, type: "VEC3"),
-                GLTFAccessor(bufferView: 2, componentType: 5126, count: 4, type: "VEC2"),
-                GLTFAccessor(bufferView: 3, componentType: 5123, count: 6, type: "SCALAR")
+                GLTFAccessor(bufferView: 1, componentType: 5126, count: 4, type: "VEC3", min: nil, max: nil),
+                GLTFAccessor(bufferView: 2, componentType: 5126, count: 4, type: "VEC2", min: nil, max: nil),
+                GLTFAccessor(bufferView: 3, componentType: 5123, count: 6, type: "SCALAR", min: nil, max: nil)
             ],
             bufferViews: [
                 GLTFBufferView(buffer: 0, byteOffset: 0, byteLength: positionData.count, target: 34962),

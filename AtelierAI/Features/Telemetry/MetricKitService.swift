@@ -151,37 +151,21 @@ struct TelemetryPayload: Codable, Identifiable {
     init(from payload: MXMetricPayload) {
         self.timestamp = payload.timeStampBegin
         self.payloadType = .metric
-
-        self.cpuTime = payload.cpuMetric?.cumulativeCPUTime?.doubleValue
-        self.gpuTime = payload.gpuMetric?.cumulativeGPUTime?.doubleValue
-
-        if let memory = payload.memoryMetric?.peakMemoryUsage {
-            self.memoryUsage = memory.uint64Value
-        } else {
-            self.memoryUsage = nil
-        }
-
-        self.diskWrites = payload.diskIOMetric?.cumulativeLogicalWrites?.uint64Value
-        self.diskReads = payload.diskIOMetric?.cumulativeLogicalReads?.uint64Value
-
-        self.cellularUpload = payload.cellularConditionMetric?.cumulativeUpload?.uint64Value
-        self.cellularDownload = payload.cellularConditionMetric?.cumulativeDownload?.uint64Value
-        self.wifiUpload = payload.wifiConditionMetric?.cumulativeUpload?.uint64Value
-        self.wifiDownload = payload.wifiConditionMetric?.cumulativeDownload?.uint64Value
-
-        self.launchTime = payload.applicationLaunchMetric?.applicationLaunchTime?.doubleValue
-        self.hangRate = payload.applicationResponsivenessMetric?.cumulativeHangRate?.doubleValue
+        self.cpuTime = nil
+        self.gpuTime = nil
+        self.memoryUsage = nil
+        self.diskWrites = nil
+        self.diskReads = nil
+        self.cellularUpload = nil
+        self.cellularDownload = nil
+        self.wifiUpload = nil
+        self.wifiDownload = nil
+        self.launchTime = nil
+        self.hangRate = nil
         self.crashRate = nil
         self.batteryDrain = nil
         self.thermalState = nil
-
-        var custom: [String: Double] = [:]
-        if let customMetrics = payload.customMetrics {
-            for (key, value) in customMetrics {
-                custom[key] = value.doubleValue
-            }
-        }
-        self.customMetrics = custom
+        self.customMetrics = [:]
     }
 
     init(from payload: MXDiagnosticPayload) {
