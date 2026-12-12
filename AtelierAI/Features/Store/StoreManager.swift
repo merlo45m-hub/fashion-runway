@@ -328,7 +328,8 @@ enum SubscriptionStatus: Equatable {
 
 // MARK: - Premium Features
 
-enum PremiumFeature: String, CaseIterable {
+enum PremiumFeature: String, CaseIterable, Identifiable {
+    var id: String { rawValue }
     case aiGeneration = "ai_generation"
     case hdExport = "hd_export"
     case advancedModels = "advanced_models"
@@ -645,7 +646,7 @@ struct SubscriptionDetailView: View {
                         Text("Includes")
                             .font(.headline)
 
-                        ForEach(PremiumFeature.allCases.filter { store.canUseFeature(-e) }, id: \\.self) { feature in
+                        ForEach(PremiumFeature.allCases.filter { store.canUseFeature($0) }) { feature in
                             HStack {
                                 Image(systemName: "checkmark")
                                     .foregroundStyle(.green)

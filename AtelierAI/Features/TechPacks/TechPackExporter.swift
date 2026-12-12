@@ -1150,7 +1150,7 @@ extension TechPackExporter {
                 attributes: GLTFAttributes(POSITION: 0, NORMAL: 1, TEXCOORD_0: 2),
                 material: 0,
                 children: []
-            ))]),
+            )])],
             materials: [GLTFMaterial(
                 name: "CanvasMaterial",
                 pbrMetallicRoughness: GLTFPBRMetallicRoughness(
