@@ -332,7 +332,7 @@ enum MannequinMorphTarget: String, CaseIterable {
 
 // MARK: - Body Measurements
 
-struct BodyMeasurements: Codable {
+struct BodyMeasurements: Codable, Hashable {
     var height: Float = 175 // cm
     var chest: Float = 88
     var waist: Float = 65
@@ -411,7 +411,7 @@ struct FabricProperties: Codable {
 
 // MARK: - Cloth Pattern
 
-struct ClothPattern: Codable {
+struct ClothPattern {
     let name: String
     let pieces: [PatternPiece]
     let seams: [Seam]

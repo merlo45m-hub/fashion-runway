@@ -268,7 +268,7 @@ final class ModelVerifier: ObservableObject {
 
 // MARK: - Verification Result
 
-enum VerificationResult: Equatable {
+enum VerificationResult {
     case success(model: String, details: String)
     case failure(model: String, error: ModelSigningError)
 

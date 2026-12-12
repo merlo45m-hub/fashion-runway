@@ -2,7 +2,7 @@ name: AtelierAI
 options:
   bundleIdPrefix: com.atelierai
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 packages:
   AtelierAIUI:
@@ -34,7 +34,6 @@ targets:
           - "**/*.md"
           - Features/Security/ModelSigning.swift
           - Features/Workspace/Views/WorkspaceView.swift
-      - path: AtelierAIUI/Plugins
     dependencies:
       - package: AtelierAIUI
       - package: RevenueCat

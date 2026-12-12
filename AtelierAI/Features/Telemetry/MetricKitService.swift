@@ -4,7 +4,7 @@ import OSLog
 import SwiftUI
 
 @MainActor
-final class MetricKitService: ObservableObject {
+final class MetricKitService: NSObject, ObservableObject {
     static let shared = MetricKitService()
 
     @Published var isOptedIn: Bool = false {
