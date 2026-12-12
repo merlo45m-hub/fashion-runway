@@ -7,11 +7,11 @@ public struct AtelierColors {
     public static let brandAccent: Color = .pink
 
     // Semantic colors
-    public static let canvasBackground: Color = .systemBackground
+    public static let canvasBackground: Color = Color(uiColor: .systemBackground)
     public static let canvasGrid: Color = Color.secondary.opacity(0.35)
-    public static let layerBackground: Color = .secondarySystemBackground
-    public static let panelBackground: Color = .secondarySystemBackground
-    public static let toolbarBackground: Color = .tertiarySystemBackground
+    public static let layerBackground: Color = Color(uiColor: .secondarySystemBackground)
+    public static let panelBackground: Color = Color(uiColor: .secondarySystemBackground)
+    public static let toolbarBackground: Color = Color(uiColor: .tertiarySystemBackground)
 
     // State colors
     public static let success: Color = .green
