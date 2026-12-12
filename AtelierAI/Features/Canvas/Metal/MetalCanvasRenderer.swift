@@ -15,6 +15,7 @@ final class MetalCanvasRenderer: ObservableObject {
     let renderPipeline: RenderPipeline
     let strokeManager: StrokeManager
     let layerCompositor: LayerCompositor
+    let layerSampler: MTLSamplerState
 
     @Published var canvasSize: CGSize = CGSize(width: 2048, height: 2048)
     @Published var zoomScale: CGFloat = 1.0
@@ -40,6 +41,14 @@ final class MetalCanvasRenderer: ObservableObject {
         self.renderPipeline = RenderPipeline(device: device)
         self.strokeManager = StrokeManager(device: device)
         self.layerCompositor = LayerCompositor(device: device, renderPipeline: renderPipeline)
+
+        let samplerDescriptor = MTLSamplerDescriptor()
+        samplerDescriptor.normalizedCoordinate = false
+        samplerDescriptor.minFilter = .linear
+        samplerDescriptor.magFilter = .linear
+        samplerDescriptor.addressS = .clampToEdge
+        samplerDescriptor.addressT = .clampToEdge
+        self.layerSampler = device.makeSamplerState(descriptor: samplerDescriptor)!
 
         setupDisplayLink()
     }
@@ -604,6 +613,7 @@ final class LayerCompositor {
             )
 
             encoder.setFragmentTexture(texture, index: 0)
+            encoder.setFragmentSamplerState(layerSampler, index: 0)
             encoder.setFragmentBytes(&fragmentUniforms, length: MemoryLayout<LayerFragmentUniforms>.stride, index: 0)
 
             let vertices = layerQuadVertices()
