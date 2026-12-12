@@ -67,7 +67,7 @@ public final class CoreMLGenerationService: ObservableObject {
         }
     }
 
-    public enum GenerationState: Equatable, Sendable {
+    public enum GenerationState: Sendable {
         case idle
         case loading(model: ModelType, progress: Float)
         case generating(progress: Float, step: Int, totalSteps: Int)

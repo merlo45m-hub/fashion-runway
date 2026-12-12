@@ -94,14 +94,14 @@ struct FabricToolbarView: View {
         VStack(spacing: 12) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    CategoryFilterButton(
+                    FabricCategoryFilterButton(
                         title: "All",
                         isSelected: selectedCategory == nil,
                         action: { selectedCategory = nil }
                     )
 
                     ForEach(FabricCategory.allCases) { category in
-                        CategoryFilterButton(
+                        FabricCategoryFilterButton(
                             title: category.rawValue,
                             isSelected: selectedCategory == category,
                             action: { selectedCategory = category }
@@ -151,7 +151,7 @@ struct FabricToolbarView: View {
     }
 }
 
-struct CategoryFilterButton: View {
+struct FabricCategoryFilterButton: View {
     let title: String
     let isSelected: Bool
     let action: () -> Void

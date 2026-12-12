@@ -4,10 +4,10 @@ import PDFKit
 import UIKit
 import UniformTypeIdentifiers
 
-// MARK: - Stroke (for PDF rendering)
+// MARK: - ExportStroke (for PDF rendering)
 
-struct Stroke: Codable {
-    var points: [StrokePoint] = []
+struct ExportStroke: Codable {
+    var points: [ExportStrokePoint] = []
     var color: UIColor
     var size: CGFloat
     var opacity: CGFloat
@@ -21,7 +21,7 @@ struct Stroke: Codable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        points = try container.decode([StrokePoint].self, forKey: .points)
+        points = try container.decode([ExportStrokePoint].self, forKey: .points)
         let colorData = try container.decode(Data.self, forKey: .color)
         color = try NSKeyedUnarchiver.unarchivedObject(ofClass: UIColor.self, from: colorData) ?? .black
         size = try container.decode(CGFloat.self, forKey: .size)
@@ -44,7 +44,7 @@ struct Stroke: Codable {
     }
 }
 
-struct StrokePoint: Codable {
+struct ExportStrokePoint: Codable {
     let location: CGPoint
     let pressure: CGFloat
     let azimuth: CGFloat
@@ -740,11 +740,11 @@ struct TechPackExporter {
         }
     }
 
-    private static func decodeStroke(_ data: Data) -> Stroke? {
-        return try? JSONDecoder().decode(Stroke.self, from: data)
+    private static func decodeStroke(_ data: Data) -> ExportStroke? {
+        return try? JSONDecoder().decode(ExportStroke.self, from: data)
     }
 
-    private static func drawStroke(_ stroke: Stroke, in context: CGContext) {
+    private static func drawStroke(_ stroke: ExportStroke, in context: CGContext) {
         guard stroke.points.count > 1 else { return }
 
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
@@ -829,7 +829,7 @@ extension TechPackExporter {
 
         // Layers
         csv += "LAYER DATA\n"
-        csv += "Layer ID,Name,Visible,Opacity,Blend Mode,Stroke Count\n"
+        csv += "Layer ID,Name,Visible,Opacity,Blend Mode,ExportStroke Count\n"
         for layer in project.layers {
             csv += "\(layer.id),\"\(layer.name)\",\(layer.isVisible),\(layer.opacity),\(layer.blendMode.rawValue),\(layer.strokes.count)\n"
         }

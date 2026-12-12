@@ -255,11 +255,11 @@ enum DrawingTool: String, CaseIterable, Codable {
 
 // Uses the shared CanvasLayer and LayerBlendMode from DesignProject.swift
 
-// MARK: - Stroke
+// MARK: - RenderStroke
 
-struct Stroke: Identifiable, Codable {
+struct RenderStroke: Identifiable, Codable {
     let id = UUID()
-    var points: [StrokePoint] = []
+    var points: [RenderStrokePoint] = []
     var color: UIColor
     var size: CGFloat
     var opacity: CGFloat
@@ -289,7 +289,7 @@ struct Stroke: Identifiable, Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
-        points = try container.decode([StrokePoint].self, forKey: .points)
+        points = try container.decode([RenderStrokePoint].self, forKey: .points)
         let colorData = try container.decode(Data.self, forKey: .color)
         color = try NSKeyedUnarchiver.unarchivedObject(ofClass: UIColor.self, from: colorData) ?? .black
         size = try container.decode(CGFloat.self, forKey: .size)
@@ -312,7 +312,7 @@ struct Stroke: Identifiable, Codable {
         try container.encode(createdAt, forKey: .createdAt)
     }
 
-    init(points: [StrokePoint] = [], color: UIColor, size: CGFloat, opacity: CGFloat, tool: DrawingTool, isComplete: Bool = false, createdAt: Date = Date()) {
+    init(points: [RenderStrokePoint] = [], color: UIColor, size: CGFloat, opacity: CGFloat, tool: DrawingTool, isComplete: Bool = false, createdAt: Date = Date()) {
         self.id = UUID()
         self.points = points
         self.color = color
@@ -324,7 +324,7 @@ struct Stroke: Identifiable, Codable {
     }
 }
 
-struct StrokePoint: Codable {
+struct RenderStrokePoint: Codable {
     let location: CGPoint
     let pressure: CGFloat
     let azimuth: CGFloat
@@ -384,9 +384,9 @@ final class RenderPipeline {
 
         let library = device.makeDefaultLibrary()!
 
-        // Stroke pipeline (for active drawing)
+        // RenderStroke pipeline (for active drawing)
         let strokeDescriptor = MTLRenderPipelineDescriptor()
-        strokeDescriptor.label = "Stroke Pipeline"
+        strokeDescriptor.label = "RenderStroke Pipeline"
         strokeDescriptor.vertexFunction = library.makeFunction(name: "strokeVertex")
         strokeDescriptor.fragmentFunction = library.makeFunction(name: "strokeFragment")
         strokeDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
@@ -425,11 +425,11 @@ final class RenderPipeline {
     }
 }
 
-// MARK: - Stroke Manager
+// MARK: - RenderStroke Manager
 
 final class StrokeManager {
     let device: MTLDevice
-    var currentStroke: Stroke?
+    var currentStroke: RenderStroke?
     var activeStrokeBuffer: MTLBuffer?
     var maxPoints = 2048
     var canvasSize: CGSize = CGSize(width: 2048, height: 2048)
@@ -444,22 +444,22 @@ final class StrokeManager {
     }
 
     func startStroke(at location: CGPoint, pressure: CGFloat, azimuth: CGFloat, altitude: CGFloat, color: UIColor, size: CGFloat, opacity: CGFloat, tool: DrawingTool) {
-        var stroke = Stroke(color: color, size: size, opacity: opacity, tool: tool)
-        let point = StrokePoint(location: location, pressure: pressure, azimuth: azimuth, altitude: altitude, timestamp: CACurrentMediaTime())
+        var stroke = RenderStroke(color: color, size: size, opacity: opacity, tool: tool)
+        let point = RenderStrokePoint(location: location, pressure: pressure, azimuth: azimuth, altitude: altitude, timestamp: CACurrentMediaTime())
         stroke.points.append(point)
         currentStroke = stroke
     }
 
     func continueStroke(at location: CGPoint, pressure: CGFloat, azimuth: CGFloat, altitude: CGFloat) {
         guard var stroke = currentStroke else { return }
-        let point = StrokePoint(location: location, pressure: pressure, azimuth: azimuth, altitude: altitude, timestamp: CACurrentMediaTime())
+        let point = RenderStrokePoint(location: location, pressure: pressure, azimuth: azimuth, altitude: altitude, timestamp: CACurrentMediaTime())
         stroke.points.append(point)
         currentStroke = stroke
     }
 
     func endStroke(at location: CGPoint, pressure: CGFloat) {
         guard var stroke = currentStroke else { return }
-        let point = StrokePoint(location: location, pressure: pressure, azimuth: 0, altitude: .pi/2, timestamp: CACurrentMediaTime())
+        let point = RenderStrokePoint(location: location, pressure: pressure, azimuth: 0, altitude: .pi/2, timestamp: CACurrentMediaTime())
         stroke.points.append(point)
         stroke.isComplete = true
         currentStroke = stroke
@@ -469,7 +469,7 @@ final class StrokeManager {
         currentStroke = nil
     }
 
-    func finalizeStroke() -> Stroke? {
+    func finalizeStroke() -> RenderStroke? {
         guard let stroke = currentStroke, stroke.isComplete, stroke.points.count > 1 else { return nil }
         currentStroke = nil
         return stroke
@@ -528,7 +528,7 @@ final class LayerCompositor {
         layerTextures.removeAll()
     }
 
-    func addStroke(_ stroke: Stroke, toLayer layerID: UUID) {
+    func addStroke(_ stroke: RenderStroke, toLayer layerID: UUID) {
         if layerTextures[layerID] == nil {
             createLayerTexture(for: layerID)
         }
@@ -547,11 +547,11 @@ final class LayerCompositor {
         layerTextures[layerID] = device.makeTexture(descriptor: descriptor)
     }
 
-    func renderStrokeToTexture(_ stroke: Stroke, layerID: UUID) {
+    func renderStrokeToTexture(_ stroke: RenderStroke, layerID: UUID) {
         guard let texture = layerTextures[layerID] else { return }
 
         let commandBuffer = device.makeCommandQueue()?.makeCommandBuffer()!
-        commandBuffer?.label = "Layer Stroke Render"
+        commandBuffer?.label = "Layer RenderStroke Render"
 
         let renderPassDescriptor = MTLRenderPassDescriptor()
         renderPassDescriptor.colorAttachments[0].texture = texture
@@ -559,7 +559,7 @@ final class LayerCompositor {
         renderPassDescriptor.colorAttachments[0].storeAction = .store
 
         guard let encoder = commandBuffer?.makeRenderCommandEncoder(descriptor: renderPassDescriptor) else { return }
-        encoder.label = "Stroke to Layer"
+        encoder.label = "RenderStroke to Layer"
 
         let vertices = stroke.points.map { point -> StrokeVertex in
             var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0

@@ -24,15 +24,13 @@ extension View {
         label: String? = nil,
         hint: String? = nil,
         value: String? = nil,
-        traits: AccessibilityTraits = [],
-        actions: [AccessibilityAction] = []
+        traits: AccessibilityTraits = []
     ) -> some View {
         self
             .accessibilityLabel(label ?? "")
             .accessibilityHint(hint ?? "")
             .accessibilityValue(value ?? "")
             .accessibilityAddTraits(traits)
-            .accessibilityActions(actions)
     }
 
     func accessibilityCanvasElement(

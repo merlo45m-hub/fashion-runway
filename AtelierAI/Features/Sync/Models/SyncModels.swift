@@ -1,6 +1,8 @@
 import Foundation
 import Automerge
 
+typealias DocumentID = String
+
 struct SyncProject: Codable {
     let id: UUID
     var name: String
@@ -46,7 +48,7 @@ struct SyncCanvasAnnotation: Codable {
     let authorName: String
     var text: String
     var position: CGPoint
-    var color: CodableColor
+    var color: SyncColor
     var createdAt: Date
     var updatedAt: Date
     var isResolved: Bool
@@ -59,7 +61,7 @@ struct SyncCanvasAnnotation: Codable {
         self.authorName = annotation.authorName
         self.text = annotation.text
         self.position = annotation.position
-        self.color = CodableColor(annotation.color)
+        self.color = SyncColor(annotation.color)
         self.createdAt = annotation.createdAt
         self.updatedAt = annotation.updatedAt
         self.isResolved = annotation.isResolved
@@ -75,7 +77,7 @@ struct SyncAnnotationReply: Codable {
     var createdAt: Date
 }
 
-struct CodableColor: Codable {
+struct SyncColor: Codable {
     let red: Float
     let green: Float
     let blue: Float

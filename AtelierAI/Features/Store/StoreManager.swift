@@ -438,7 +438,7 @@ struct StoreView: View {
 
                 Section("Features") {
                     ForEach(PremiumFeature.allCases) { feature in
-                        FeatureRow(
+                        StoreFeatureRow(
                             feature: feature,
                             isEnabled: store.canUseFeature(feature)
                         )
@@ -578,7 +578,7 @@ struct CreditProductRow: View {
     }
 }
 
-struct FeatureRow: View {
+struct StoreFeatureRow: View {
     let feature: PremiumFeature
     let isEnabled: Bool
 

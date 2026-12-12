@@ -161,7 +161,7 @@ final class MannequinManager: ObservableObject {
         return entity
     }
 
-    private func generateBodyMesh(for bodyType: BodyType, gender: Gender) throws -> MeshResource {
+    private func generateBodyMesh(for bodyType: MannequinBodyType, gender: MannequinGender) throws -> MeshResource {
         // Generate a basic human body mesh based on body type and gender
         // This is a simplified version - in production, use high-quality scanned meshes
         let height: Float
@@ -200,7 +200,7 @@ final class MannequinManager: ObservableObject {
         return try MeshResource.generate(from: meshDescriptor)
     }
 
-    private func addMorphTargets(to entity: ModelEntity, for bodyType: BodyType, gender: Gender) {
+    private func addMorphTargets(to entity: ModelEntity, for bodyType: MannequinBodyType, gender: MannequinGender) {
         guard var model = entity.model else { return }
 
         // Add morph targets for key measurements
@@ -234,8 +234,8 @@ struct Mannequin: Identifiable, Hashable {
     let id = UUID()
     let name: String
     let modelName: String
-    let gender: Gender
-    let bodyType: BodyType
+    let gender: MannequinGender
+    let bodyType: MannequinBodyType
     let thumbnailName: String
     let measurements: BodyMeasurements
     let isBuiltIn: Bool
@@ -298,7 +298,7 @@ struct Mannequin: Identifiable, Hashable {
     ]
 }
 
-enum Gender: String, CaseIterable, Codable {
+enum MannequinGender: String, CaseIterable, Codable {
     case female = "female"
     case male = "male"
     case nonBinary = "non_binary"
@@ -306,7 +306,7 @@ enum Gender: String, CaseIterable, Codable {
     var displayName: String { rawValue.capitalized }
 }
 
-enum BodyType: String, CaseIterable, Codable {
+enum MannequinBodyType: String, CaseIterable, Codable {
     case standard = "standard"
     case petite = "petite"
     case tall = "tall"
