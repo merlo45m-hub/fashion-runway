@@ -430,7 +430,7 @@ struct StoreView: View {
                 Section("Credits") {
                     CreditBalanceView()
 
-                    ForEach(store.availableProducts.filter { $0.type == .consumable }) { product in
+                    ForEach(store.availableProducts.filter { $0.type == .nonConsumable }) { product in
                         CreditProductRow(product: product) {
                             Task {
                                 do {
@@ -486,7 +486,7 @@ struct SubscriptionStatusView: View {
                     .foregroundStyle(.secondary)
                 Text(store.subscriptionStatus.displayName)
                     .font(.headline)
-                    .foregroundStyle(store.subscriptionStatus.hasPremiumAccess ? .accent : .primary)
+                    .foregroundStyle(store.subscriptionStatus.hasPremiumAccess ? .accentColor : .primary)
             }
 
             Spacer()
@@ -624,7 +624,7 @@ struct SubscriptionDetailView: View {
 
                         Text(product.price)
                             .font(.title)
-                            .foregroundStyle(.accent)
+                            .foregroundStyle(.accentColor)
 
                         if let period = product.subscriptionPeriod {
                             Text("Billed \(period.unit.localizedDescription.lowercased())")

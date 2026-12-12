@@ -348,14 +348,14 @@ struct ManifestGenerator {
             var inputSchemas: [ModelManifest.ModelEntry.ModelSchema] = []
             for (name, desc) in mlModel.modelDescription.inputDescriptionsByName {
                 let shape = desc.multiArrayConstraint?.shape.map { $0.intValue } ?? []
-                let dataType = desc.multiArrayConstraint?.dataType.description ?? "unknown"
+                let dataType = desc.multiArrayConstraint?String(describing: desc.multiArrayConstraint?.dataType ?? .float32) ?? "unknown"
                 inputSchemas.append(ModelManifest.ModelEntry.ModelSchema(name: name, shape: shape, dataType: dataType))
             }
 
             var outputSchemas: [ModelManifest.ModelEntry.ModelSchema] = []
             for (name, desc) in mlModel.modelDescription.outputDescriptionsByName {
                 let shape = desc.multiArrayConstraint?.shape.map { $0.intValue } ?? []
-                let dataType = desc.multiArrayConstraint?.dataType.description ?? "unknown"
+                let dataType = desc.multiArrayConstraint?String(describing: desc.multiArrayConstraint?.dataType ?? .float32) ?? "unknown"
                 outputSchemas.append(ModelManifest.ModelEntry.ModelSchema(name: name, shape: shape, dataType: dataType))
             }
 

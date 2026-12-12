@@ -123,6 +123,10 @@ final class MetalCanvasStore: ObservableObject {
         currentProject = project
     }
 
+    func selectLayer(_ layer: CanvasLayer) {
+        selectedLayerID = layer.id
+    }
+
     func updateLayerDrawing(_ layer: CanvasLayer, stroke: RenderStroke) {
         guard var project = currentProject,
               let index = project.layers.firstIndex(where: { $0.id == layer.id }) else { return }
