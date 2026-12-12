@@ -227,11 +227,10 @@ final class ModelVerifier: ObservableObject {
 
             // Check required inputs exist
             let schema = entry.inputSchema
-                guard let desc = inputDesc[schema.name] else {
-                    return .failure(model: entry.name, error: ModelSigningError.integrityCheckFailed("Missing input: \(schema.name)"))
-                }
-                // Note: Full shape/type validation would require more detailed inspection
+            guard let desc = inputDesc[schema.name] else {
+                return .failure(model: entry.name, error: ModelSigningError.integrityCheckFailed("Missing input: \(schema.name)"))
             }
+            // Note: Full shape/type validation would require more detailed inspection
 
             return .success(model: entry.name, details: "Model loads successfully")
         } catch {
@@ -368,7 +367,7 @@ struct ManifestGenerator {
                 version: model.version,
                 quantization: model.quantization,
                 inputSchema: inputSchemas.first ?? ModelManifest.ModelEntry.ModelSchema(name: "", shape: [], dataType: "unknown"),
-s*outputSchema: outputSchemas.first ?? ModelManifest.ModelEntry.ModelSchema(name: "", shape: [], dataType: "unknown")
+outputSchema: outputSchemas.first ?? ModelManifest.ModelEntry.ModelSchema(name: "", shape: [], dataType: "unknown")
             ))
         }
 
