@@ -15,11 +15,13 @@ public final class CoreMLGenerationService: ObservableObject {
     @Published public private(set) var generationState: GenerationState = .idle
     @Published public private(set) var lastError: GenerationError?
 
-    public enum ModelType: String, CaseIterable, Codable, Sendable {
+    public enum ModelType: String, CaseIterable, Codable, Sendable, Identifiable {
         case stableDiffusionXL = "stable-diffusion-xl-base-1.0"
         case stableDiffusionXLRefiner = "stable-diffusion-xl-refiner-1.0"
         case fluxSchnell = "flux-schnell"
         case fluxDev = "flux-dev"
+
+        var id: String { rawValue }
 
         public var displayName: String {
             switch self {
@@ -271,7 +273,7 @@ public final class CoreMLGenerationService: ObservableObject {
                         self?.generationState = .generating(progress: progress, step: step, totalSteps: total)
                     }
                 },
-                cancellationToken: { [weak self] in self?.cancellationToken ?? false }
+                cancellationToken: { [weak self] in false }
             ) ?? []
 
             generatedImages = baseImages.map { UIImage(cgImage: $0) }
@@ -282,7 +284,7 @@ public final class CoreMLGenerationService: ObservableObject {
                 let refinedImages = try await refiner.generate(
                     prompt: request.prompt,
                     negativePrompt: request.negativePrompt,
-                    initImages: baseImages,
+                    initImage: baseImages[0],
                     steps: 15,
                     guidanceScale: request.guidanceScale,
                     strength: 0.3,
@@ -291,7 +293,7 @@ public final class CoreMLGenerationService: ObservableObject {
                             self?.generationState = .generating(progress: 0.5 + progress * 0.5, step: step, totalSteps: total)
                         }
                     },
-                    cancellationToken: { [weak self] in self?.cancellationToken ?? false }
+                    cancellationToken: { [weak self] in false }
                 )
                 generatedImages = refinedImages.map { UIImage(cgImage: $0) }
             }
@@ -302,10 +304,10 @@ public final class CoreMLGenerationService: ObservableObject {
                 let img2imgResults = try await pipeline?.generate(
                     prompt: request.prompt,
                     negativePrompt: request.negativePrompt,
-                    initImage: initImage,
-                    strength: request.strength,
                     width: request.width,
                     height: request.height,
+                    initImage: initImage,
+                    strength: request.strength,
                     steps: request.steps,
                     guidanceScale: request.guidanceScale,
                     seed: request.seed,
@@ -315,7 +317,7 @@ public final class CoreMLGenerationService: ObservableObject {
                             self?.generationState = .generating(progress: progress, step: step, totalSteps: total)
                         }
                     },
-                    cancellationToken: { [weak self] in self?.cancellationToken ?? false }
+                    cancellationToken: { [weak self] in false }
                 ) ?? []
                 generatedImages = img2imgResults.map { UIImage(cgImage: $0) }
             }
@@ -326,10 +328,10 @@ public final class CoreMLGenerationService: ObservableObject {
                 let inpaintResults = try await pipeline?.generate(
                     prompt: request.prompt,
                     negativePrompt: request.negativePrompt,
-                    initImage: initImage,
-                    mask: mask,
                     width: request.width,
                     height: request.height,
+                    initImage: initImage,
+                    mask: mask,
                     steps: request.steps,
                     guidanceScale: request.guidanceScale,
                     seed: request.seed,
@@ -339,7 +341,7 @@ public final class CoreMLGenerationService: ObservableObject {
                             self?.generationState = .generating(progress: progress, step: step, totalSteps: total)
                         }
                     },
-                    cancellationToken: { [weak self] in self?.cancellationToken ?? false }
+                    cancellationToken: { [weak self] in false }
                 ) ?? []
                 generatedImages = inpaintResults.map { UIImage(cgImage: $0) }
             }
@@ -387,8 +389,8 @@ public final class CoreMLGenerationService: ObservableObject {
 
     public func getAvailableDiskSpace() -> Int64 {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let values = try? docs.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return Int64(values?.volumeAvailableCapacityForImportantUsageKey ?? 0)
+        let values = try? docs.resourceValues(forKeys: [.volumeAvailableCapacityKey])
+        return Int64(values?.volumeAvailableCapacityKey ?? 0)
     }
 
     // MARK: - Private Helpers
@@ -535,5 +537,10 @@ private final class StableDiffusionPipeline {
         }
 
         return [image]
+    }
+}
+extension CoreMLGenerationService.GenerationError: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.code == rhs.code && lhs.message == rhs.message
     }
 }

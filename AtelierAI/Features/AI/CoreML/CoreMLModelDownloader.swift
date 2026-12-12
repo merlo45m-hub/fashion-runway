@@ -2,6 +2,7 @@ import Foundation
 import OSLog
 import Combine
 import CommonCrypto
+import CoreML
 
 @MainActor
 public final class CoreMLModelDownloader: ObservableObject {

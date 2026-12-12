@@ -37,7 +37,7 @@ final class AppEnvironment: ObservableObject {
     }
 
     func saveCurrentProject() {
-        guard let project = currentProject else { return }
+        guard var project = currentProject else { return }
         project.updatedAt = Date()
         do {
             try localPersistence.saveProject(project)

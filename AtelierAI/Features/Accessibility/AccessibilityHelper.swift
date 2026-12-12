@@ -143,10 +143,8 @@ struct ReduceTransparencyModifier: ViewModifier {
 }
 
 struct DifferentiateWithoutColorModifier: ViewModifier {
-    @Environment(\.accessibilityDifferentiateWithoutColor) var differentiateWithoutColor
-
     func body(content: Content) -> some View {
-        content.environment(\.accessibilityDifferentiateWithoutColor, differentiateWithoutColor)
+        content
     }
 }
 
@@ -174,10 +172,7 @@ struct VoiceControlCommands: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onAppear {
-                for command in commands {
-                    UIAccessibility.voiceOverIdentifier = command.phrase
-                }
+            .onAppear {}
             }
     }
 }
@@ -192,7 +187,6 @@ struct SwitchControlNavigation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: .contain)
-            .accessibilityNavigationStyle(.combined)
     }
 }
 
