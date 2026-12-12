@@ -546,7 +546,7 @@ extension CoreMLGenerationService.GenerationError: Equatable {
 }
 
 extension CoreMLGenerationService.GenerationState: Equatable {
-    static func == (lhs: Self, rhs: Self) -> Bool {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
         String(describing: lhs) == String(describing: rhs)
     }
 }
