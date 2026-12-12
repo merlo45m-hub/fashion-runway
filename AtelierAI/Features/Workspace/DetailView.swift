@@ -12,6 +12,7 @@ struct DetailView: View {
         case mannequins = "3D Mannequin"
         case store = "Store"
         case workspace = "Workspace"
+        case sync = "Sync"
         case settings = "Settings"
         case ai = "AI Assistant"
 
@@ -25,6 +26,7 @@ struct DetailView: View {
             case .mannequins: return "cube.fill"
             case .store: return "bag.fill"
             case .workspace: return "person.3.sequence"
+            case .sync: return "arrow.triangle.2.circlepath"
             case .settings: return "gearshape.fill"
             case .ai: return "sparkles"
             }
@@ -56,6 +58,11 @@ struct DetailView: View {
             WorkspaceView()
                 .tabItem { Label(Tab.workspace.rawValue, systemImage: Tab.workspace.icon) }
                 .tag(Tab.workspace)
+
+            SyncConflictView()
+                .tabItem { Label(Tab.sync.rawValue, systemImage: Tab.sync.icon) }
+                .tag(Tab.sync)
+                .badge(environment.syncEngine.hasConflicts ? environment.syncEngine.conflictCount : 0)
 
             TelemetrySettingsView()
                 .tabItem { Label(Tab.settings.rawValue, systemImage: Tab.settings.icon) }

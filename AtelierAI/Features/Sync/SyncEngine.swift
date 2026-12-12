@@ -12,11 +12,14 @@ final class SyncEngine: ObservableObject {
     @Published var syncState: SyncState = .disconnected
     @Published var documentID: DocumentID?
     @Published var lastSyncedAt: Date?
+    @Published var hasConflicts = false
+    @Published var conflictCount = 0
 
     private var document: Document?
     private var transports: [SyncTransport] = []
     private var modelContainer: ModelContainer?
     private var cancellables = Set<AnyCancellable>()
+    private let conflictService = ConflictResolutionServiceImpl.shared
 
     private init() {}
 
@@ -184,7 +187,66 @@ final class SyncEngine: ObservableObject {
             }
             .store(in: &cancellables)
     }
+
+    // MARK: - Conflict Detection
+
+    func checkForConflicts() async {
+        guard let doc = document else { return }
+
+        do {
+            let conflicts = try await conflictService.detectConflicts(in: doc)
+            conflictCount = conflicts.count
+            hasConflicts = !conflicts.isEmpty
+        } catch {
+            logger.error("Failed to check conflicts: \(error)")
+        }
+    }
+
+    func getConflicts() async -> [ConflictInfo] {
+        guard let doc = document else { return [] }
+        do {
+            return try await conflictService.detectConflicts(in: doc)
+        } catch {
+            logger.error("Failed to get conflicts: \(error)")
+            return []
+        }
+    }
+
+    func autoResolveConflicts() async -> [ConflictResolution] {
+        guard let doc = document else { return [] }
+        do {
+            let conflicts = try await conflictService.detectConflicts(in: doc)
+            return try await conflictService.autoResolve(conflicts: conflicts)
+        } catch {
+            logger.error("Failed to auto-resolve conflicts: \(error)")
+            return []
+        }
+    }
+
+    func applyResolutions(_ resolutions: [ConflictResolution]) async throws {
+        guard var doc = document else { return }
+        for resolution in resolutions {
+            try await conflictService.applyResolution(resolution, to: &doc)
+        }
+        // Re-save document
+        if let docID = documentID {
+            try doc.save(docID)
+        }
+        await checkForConflicts()
+    }
+
+    func getConflictSummary() async -> DocumentConflictSummary? {
+        guard let docID = documentID else { return nil }
+        do {
+            return try await conflictService.getConflictSummary(for: docID.description)
+        } catch {
+            logger.error("Failed to get conflict summary: \(error)")
+            return nil
+        }
+    }
 }
+
+private let logger = Logger(subsystem: "com.atelierai", category: "SyncEngine")
 
 enum SyncState {
     case disconnected
