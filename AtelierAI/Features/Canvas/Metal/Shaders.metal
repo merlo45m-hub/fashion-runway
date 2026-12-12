@@ -62,7 +62,7 @@ vertex StrokeVertexOut strokeVertex(
     uint pointIndex = vertexID / 4;
     uint cornerIndex = vertexID % 4;
 
-    const StrokeVertex& v = vertices[pointIndex];
+    const StrokeVertex v = vertices[pointIndex];
 
     float2 pos = v.position * uniforms.zoomScale + uniforms.panOffset;
 
@@ -169,23 +169,24 @@ float3 blendScreen(float3 base, float3 blend, float opacity) {
 }
 
 float3 blendOverlay(float3 base, float3 blend, float opacity) {
-    float3 result;
-    result = (base < 0.5) ? (2.0 * base * blend) : (1.0 - 2.0 * (1.0 - base) * (1.0 - blend));
+    float3 low = 2.0 * base * blend;
+    float3 high = 1.0 - 2.0 * (1.0 - base) * (1.0 - blend);
+    float3 result = mix(low, high, step(0.5, base));
     return mix(base, result, opacity);
 }
 
 float3 blendSoftLight(float3 base, float3 blend, float opacity) {
-    float3 result;
-    float3 mask = (blend < 0.5);
     float3 invBase = 1.0 - base;
-    result = mask * (base - invBase * blend * (1.0 - 2.0 * blend)) +
-             (1.0 - mask) * (base + invBase * (2.0 * blend - 1.0) * (sqrt(base) - base));
+    float3 mask = 1.0 - step(0.5, blend);
+    float3 result = mask * (base - invBase * blend * (1.0 - 2.0 * blend))
+                 + (1.0 - mask) * (base + invBase * (2.0 * blend - 1.0) * (sqrt(base) - base));
     return mix(base, result, opacity);
 }
 
 float3 blendHardLight(float3 base, float3 blend, float opacity) {
-    float3 result;
-    result = (blend < 0.5) ? (2.0 * base * blend) : (1.0 - 2.0 * (1.0 - base) * (1.0 - blend));
+    float3 low = 2.0 * base * blend;
+    float3 high = 1.0 - 2.0 * (1.0 - base) * (1.0 - blend);
+    float3 result = mix(low, high, step(0.5, blend));
     return mix(base, result, opacity);
 }
 
@@ -321,7 +322,7 @@ fragment float4 layerFragment(
     texture2d<float> layerTexture [[texture(0)]],
     constant LayerFragmentUniforms& uniforms [[buffer(0)]]
 ) {
-    float4 texColor = layerTexture.sample(sampler_state(), in.texCoord);
+    float4 texColor = layerTexture.sample(in.texCoord);
 
     if (texColor.a < 0.001) {
         return float4(0.0, 0.0, 0.0, 0.0);
