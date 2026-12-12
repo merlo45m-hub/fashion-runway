@@ -173,7 +173,6 @@ struct VoiceControlCommands: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {}
-            }
     }
 }
 
