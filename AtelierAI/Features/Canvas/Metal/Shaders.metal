@@ -322,7 +322,7 @@ fragment float4 layerFragment(
     texture2d<float> layerTexture [[texture(0)]],
     constant LayerFragmentUniforms& uniforms [[buffer(0)]]
 ) {
-    float4 texColor = layerTexture.sample(in.texCoord);
+    float4 texColor = layerTexture.read(in.texCoord);
 
     if (texColor.a < 0.001) {
         return float4(0.0, 0.0, 0.0, 0.0);
