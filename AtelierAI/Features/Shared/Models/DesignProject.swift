@@ -83,6 +83,8 @@ struct CanvasLayer: Identifiable, Codable {
     var blendMode: LayerBlendMode = .normal
     var strokes: [Data] = []
 
+    var drawingData: Data { strokes.first ?? Data() }
+
     init(name: String) {
         self.id = UUID()
         self.name = name

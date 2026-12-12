@@ -99,7 +99,7 @@ final class AtelierAITests: XCTestCase {
         XCTAssertTrue(allPatterns.contains(.custom))
     }
 
-    func testAIServiceInitialization() {
+     func testAIServiceInitialization() {
         let service = AIService()
         XCTAssertNotNil(service)
         XCTAssertFalse(service.isGenerating)
@@ -142,7 +142,7 @@ import FoundationModels
 
 @available(iOS 18.0, macOS 15.0, *)
 final class OnDeviceAIServiceTests: XCTestCase {
-    func testOnDeviceAIServiceInitialization() {
+     func testOnDeviceAIServiceInitialization() {
         let service = OnDeviceAIService()
         XCTAssertNotNil(service)
         XCTAssertFalse(service.isProcessing)
