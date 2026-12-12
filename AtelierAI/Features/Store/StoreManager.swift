@@ -486,7 +486,7 @@ struct SubscriptionStatusView: View {
                     .foregroundStyle(.secondary)
                 Text(store.subscriptionStatus.displayName)
                     .font(.headline)
-                    .foregroundStyle(store.subscriptionStatus.hasPremiumAccess ? .accentColor : .primary)
+                    .foregroundStyle(store.subscriptionStatus.hasPremiumAccess ? Color.accentColor : Color.primary)
             }
 
             Spacer()
@@ -624,7 +624,7 @@ struct SubscriptionDetailView: View {
 
                         Text(product.price)
                             .font(.title)
-                            .foregroundStyle(.accentColor)
+                            .foregroundStyle(Color.accentColor)
 
                         if let period = product.subscriptionPeriod {
                             Text("Billed \(period.unit.localizedDescription.lowercased())")

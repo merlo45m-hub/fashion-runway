@@ -46,7 +46,7 @@ struct SidebarView: View {
                 Button(action: onNewProject) {
                     Label("New Design", systemImage: "plus.circle.fill")
                         .font(.headline)
-                        .foregroundStyle(.accentColor)
+                        .foregroundStyle(Color.accentColor)
                 }
                 .accessibilityLabel("Create new design project")
                 .accessibilityHint("Opens a dialog to name and create a new fashion design project")
@@ -114,7 +114,7 @@ struct WelcomeView: View {
         VStack(spacing: 24) {
             Image(systemName: "pencil.tip.crop.circle.badge.plus")
                 .font(.system(size: 80))
-                .foregroundStyle(.accentColor)
+                .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
@@ -159,7 +159,7 @@ struct FeatureRow: View {
         HStack(spacing: 16) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundStyle(.accentColor)
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 32)
                 .accessibilityHidden(true)
 

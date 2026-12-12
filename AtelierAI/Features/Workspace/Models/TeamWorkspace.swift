@@ -17,35 +17,11 @@ enum WorkspaceRole: String, Codable, CaseIterable, Comparable {
         case .owner:
             return WorkspacePermissions.all
         case .admin:
-            return WorkspacePermissions(
-                canManageMembers: true,
-                canManageProjects: true,
-                canEditProjects: true,
-                canViewProjects: true,
-                canManageSettings: true,
-                canDeleteWorkspace: false,
-                canTransferOwnership: false
-            )
+            return WorkspacePermissions(rawValue: (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4))
         case .editor:
-            return WorkspacePermissions(
-                canManageMembers: false,
-                canManageProjects: true,
-                canEditProjects: true,
-                canViewProjects: true,
-                canManageSettings: false,
-                canDeleteWorkspace: false,
-                canTransferOwnership: false
-            )
+            return WorkspacePermissions(rawValue: (1 << 1) | (1 << 2) | (1 << 3))
         case .viewer:
-            return WorkspacePermissions(
-                canManageMembers: false,
-                canManageProjects: false,
-                canEditProjects: false,
-                canViewProjects: true,
-                canManageSettings: false,
-                canDeleteWorkspace: false,
-                canTransferOwnership: false
-            )
+            return WorkspacePermissions(rawValue: 1 << 3)
         }
     }
 
