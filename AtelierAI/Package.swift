@@ -5,12 +5,17 @@ let package = Package(
     name: "AtelierAI",
     platforms: [
         .iOS(.v17),
-        .macOS(.v14)
+        .macOS(.v14),
+        .visionOS(.v1)
     ],
     products: [
         .library(
             name: "AtelierAI",
             targets: ["AtelierAI"]
+        ),
+        .library(
+            name: "AtelierAIUI",
+            targets: ["AtelierAIUI"]
         ),
     ],
     dependencies: [
@@ -25,6 +30,7 @@ let package = Package(
                 .product(name: "RevenueCat", package: "purchases-ios"),
                 .product(name: "Automerge", package: "automerge-swift"),
                 .product(name: "OrderedCollections", package: "swift-collections"),
+                "AtelierAIUI",
             ],
             path: "AtelierAI",
             exclude: [
@@ -33,6 +39,14 @@ let package = Package(
                 "AtelierAI.entitlements",
                 "Info.plist",
             ],
+            resources: [
+                .process("Resources"),
+            ]
+        ),
+        .target(
+            name: "AtelierAIUI",
+            dependencies: [],
+            path: "AtelierAIUI",
             resources: [
                 .process("Resources"),
             ]
