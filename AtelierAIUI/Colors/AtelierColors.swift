@@ -3,37 +3,37 @@ import SwiftUI
 public struct AtelierColors {
     // Brand colors
     public static let brandPrimary = Color(red: 0.16, green: 0.18, blue: 0.22)
-    public static let brandSecondary = .purple
-    public static let brandAccent = .pink
+    public static let brandSecondary: Color = .purple
+    public static let brandAccent: Color = .pink
 
     // Semantic colors
-    public static let canvasBackground = .systemBackground
-    public static let canvasGrid = Color.secondary.opacity(0.35)
-    public static let layerBackground = .secondarySystemBackground
-    public static let panelBackground = .secondarySystemBackground
-    public static let toolbarBackground = .tertiarySystemBackground
+    public static let canvasBackground: Color = .systemBackground
+    public static let canvasGrid: Color = Color.secondary.opacity(0.35)
+    public static let layerBackground: Color = .secondarySystemBackground
+    public static let panelBackground: Color = .secondarySystemBackground
+    public static let toolbarBackground: Color = .tertiarySystemBackground
 
     // State colors
-    public static let success = .green
-    public static let warning = .orange
-    public static let error = .red
-    public static let info = .blue
+    public static let success: Color = .green
+    public static let warning: Color = .orange
+    public static let error: Color = .red
+    public static let info: Color = .blue
 
     // Text colors
-    public static let textPrimary = .primary
-    public static let textSecondary = .secondary
-    public static let textTertiary = .secondary.opacity(0.7)
-    public static let textOnPrimary = .white
+    public static let textPrimary: Color = .primary
+    public static let textSecondary: Color = .secondary
+    public static let textTertiary: Color = .secondary.opacity(0.7)
+    public static let textOnPrimary: Color = .white
 
     // Interactive colors
-    public static let interactiveNormal = .accentColor
-    public static let interactiveHover = .accentColor.opacity(0.8)
-    public static let interactivePressed = .accentColor.opacity(0.6)
-    public static let interactiveDisabled = .secondary
+    public static let interactiveNormal: Color = .accentColor
+    public static let interactiveHover: Color = .accentColor.opacity(0.8)
+    public static let interactivePressed: Color = .accentColor.opacity(0.6)
+    public static let interactiveDisabled: Color = .secondary
 
     // Selection colors
-    public static let selectionPrimary = .accentColor
-    public static let selectionSecondary = .accentColor.opacity(0.6)
+    public static let selectionPrimary: Color = .accentColor
+    public static let selectionSecondary: Color = .accentColor.opacity(0.6)
 
     // Blend mode colors (for UI representation)
     public static let blendModeColors: [String: Color] = [
