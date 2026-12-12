@@ -2,38 +2,38 @@ import SwiftUI
 
 public struct AtelierColors {
     // Brand colors
-    public static let brandPrimary = Color("BrandPrimary", bundle: .module)
-    public static let brandSecondary = Color("BrandSecondary", bundle: .module)
-    public static let brandAccent = Color("BrandAccent", bundle: .module)
+    public static let brandPrimary = Color(red: 0.16, green: 0.18, blue: 0.22)
+    public static let brandSecondary = .purple
+    public static let brandAccent = .pink
 
     // Semantic colors
-    public static let canvasBackground = Color("CanvasBackground", bundle: .module)
-    public static let canvasGrid = Color("CanvasGrid", bundle: .module)
-    public static let layerBackground = Color("LayerBackground", bundle: .module)
-    public static let panelBackground = Color("PanelBackground", bundle: .module)
-    public static let toolbarBackground = Color("ToolbarBackground", bundle: .module)
+    public static let canvasBackground = .systemBackground
+    public static let canvasGrid = Color.secondary.opacity(0.35)
+    public static let layerBackground = .secondarySystemBackground
+    public static let panelBackground = .secondarySystemBackground
+    public static let toolbarBackground = .tertiarySystemBackground
 
     // State colors
-    public static let success = Color("Success", bundle: .module)
-    public static let warning = Color("Warning", bundle: .module)
-    public static let error = Color("Error", bundle: .module)
-    public static let info = Color("Info", bundle: .module)
+    public static let success = .green
+    public static let warning = .orange
+    public static let error = .red
+    public static let info = .blue
 
     // Text colors
-    public static let textPrimary = Color("TextPrimary", bundle: .module)
-    public static let textSecondary = Color("TextSecondary", bundle: .module)
-    public static let textTertiary = Color("TextTertiary", bundle: .module)
-    public static let textOnPrimary = Color("TextOnPrimary", bundle: .module)
+    public static let textPrimary = .primary
+    public static let textSecondary = .secondary
+    public static let textTertiary = .secondary.opacity(0.7)
+    public static let textOnPrimary = .white
 
     // Interactive colors
-    public static let interactiveNormal = Color("InteractiveNormal", bundle: .module)
-    public static let interactiveHover = Color("InteractiveHover", bundle: .module)
-    public static let interactivePressed = Color("InteractivePressed", bundle: .module)
-    public static let interactiveDisabled = Color("InteractiveDisabled", bundle: .module)
+    public static let interactiveNormal = .accentColor
+    public static let interactiveHover = .accentColor.opacity(0.8)
+    public static let interactivePressed = .accentColor.opacity(0.6)
+    public static let interactiveDisabled = .secondary
 
     // Selection colors
-    public static let selectionPrimary = Color("SelectionPrimary", bundle: .module)
-    public static let selectionSecondary = Color("SelectionSecondary", bundle: .module)
+    public static let selectionPrimary = .accentColor
+    public static let selectionSecondary = .accentColor.opacity(0.6)
 
     // Blend mode colors (for UI representation)
     public static let blendModeColors: [String: Color] = [

@@ -12,7 +12,7 @@ let package = Package(
             name: "AtelierAIUI",
             path: ".",
             exclude: ["Package.swift"],
-            sources: ["Colors", "Components", "Plugins", "Tokens"]
+            sources: ["Colors", "Components", "Tokens"]
         ),
     ]
 )

@@ -32,6 +32,7 @@ targets:
           - Info.plist
           - AtelierAI.entitlements
           - "**/*.md"
+      - path: AtelierAIUI/Plugins
     dependencies:
       - package: AtelierAIUI
       - package: RevenueCat

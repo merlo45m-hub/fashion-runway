@@ -207,7 +207,6 @@ public protocol CanvasTool: Sendable {
     func onTap(at point: CGPoint, context: ToolContext) async
     func onDrag(from: CGPoint, to: CGPoint, context: ToolContext) async
     func onDragEnd(at point: CGPoint, context: ToolContext) async
-    func cursor() -> NSCursor?
 }
 
 public struct ToolContext: Sendable {
