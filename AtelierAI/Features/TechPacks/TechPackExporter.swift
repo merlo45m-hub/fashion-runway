@@ -1155,10 +1155,12 @@ extension TechPackExporter {
                 name: "CanvasMaterial",
                 pbrMetallicRoughness: GLTFPBRMetallicRoughness(
                     baseColorFactor: [1.0, 1.0, 1.0, 1.0],
-                    baseColorTexture: nil,
-                    metallicFactor: 0.0,
-                    roughnessFactor: 1.0
+                    baseColorTexture: nil
                 ),
+                normalTexture: nil,
+                emissiveTexture: nil,
+                occlusionTexture: nil,
+                doubleSided: true
             )],
             textures: [GLTFTexture(source: 0, sampler: 0)],
             images: [GLTFImage(uri: "canvas.png", mimeType: "image/png")],

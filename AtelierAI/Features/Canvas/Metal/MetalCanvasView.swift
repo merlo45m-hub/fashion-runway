@@ -21,7 +21,27 @@ struct MetalCanvasView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            ZStack {
+            canvasContent(geometry: geometry)
+        }
+        .onAppear {
+            setupCanvas()
+        }
+        .onDisappear {
+            canvasStore.generateThumbnail(renderer: renderer)
+        }
+        .sheet(isPresented: $showingBrushPanel) {
+            MetalBrushPanelView(renderer: renderer)
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showingColorPicker) {
+            MetalColorPickerView(renderer: renderer, isPresented: $showingColorPicker)
+                .presentationDetents([.medium])
+        }
+        .accessibleColorDifferentiation()
+    }
+
+    private func canvasContent(geometry: GeometryProxy) -> some View {
+        ZStack {
                 MetalCanvasRepresentable(
                     renderer: renderer,
                     canvasStore: canvasStore,
@@ -107,22 +127,8 @@ struct MetalCanvasView: View {
                 }
             }
         }
-        .onAppear {
-            setupCanvas()
-        }
-        .onDisappear {
-            canvasStore.generateThumbnail(renderer: renderer)
-        }
-        .sheet(isPresented: $showingBrushPanel) {
-            MetalBrushPanelView(renderer: renderer)
-                .presentationDetents([.medium, .large])
-        }
-        .sheet(isPresented: $showingColorPicker) {
-            MetalColorPickerView(renderer: renderer, isPresented: $showingColorPicker)
-                .presentationDetents([.medium])
-        }
-        .accessibleColorDifferentiation()
     }
+
 
     private func startDrawingAtCenter(geometry: GeometryProxy) {
         let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
