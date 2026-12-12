@@ -547,6 +547,5 @@ enum AIError: LocalizedError {
         case .noCanvasContent: return "No canvas content available"
         }
     }
-}
 
 }
