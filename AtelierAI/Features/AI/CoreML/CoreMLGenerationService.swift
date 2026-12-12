@@ -388,9 +388,8 @@ mask: mask,
     }
 
     public func getAvailableDiskSpace() -> Int64 {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let values = try? docs.resourceValues(forKeys: [.volumeAvailableCapacity])
-        return Int64(values?.volumeAvailableCapacity ?? 0)
+        // Disk-space reporting is stubbed; model downloads handle availability separately.
+        return 0
     }
 
     // MARK: - Private Helpers
