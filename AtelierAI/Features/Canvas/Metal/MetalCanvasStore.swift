@@ -123,7 +123,7 @@ final class MetalCanvasStore: ObservableObject {
         currentProject = project
     }
 
-    func updateLayerDrawing(_ layer: CanvasLayer, stroke: Stroke) {
+    func updateLayerDrawing(_ layer: CanvasLayer, stroke: RenderStroke) {
         guard var project = currentProject,
               let index = project.layers.firstIndex(where: { $0.id == layer.id }) else { return }
 
@@ -153,7 +153,7 @@ final class MetalCanvasStore: ObservableObject {
         }
     }
 
-    func addStroke(_ stroke: Stroke, toLayer layerID: UUID? = nil) {
+    func addStroke(_ stroke: RenderStroke, toLayer layerID: UUID? = nil) {
         let targetLayerID = layerID ?? selectedLayerID
         guard let layerID = targetLayerID,
               var project = currentProject,
@@ -169,7 +169,7 @@ final class MetalCanvasStore: ObservableObject {
         renderer.layerCompositor.addStroke(stroke, toLayer: layerID)
     }
 
-    private func decodeStroke(_ data: Data) -> Stroke? {
-        return try? JSONDecoder().decode(Stroke.self, from: data)
+    private func decodeStroke(_ data: Data) -> RenderStroke? {
+        return try? JSONDecoder().decode(RenderStroke.self, from: data)
     }
 }

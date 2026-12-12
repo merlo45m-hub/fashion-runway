@@ -210,7 +210,7 @@ struct MetalCanvasView: View {
 
     private func handleMagnification(_ value: MagnificationGesture.Value, geometry: GeometryProxy) {
         let anchor = geometry.frame(in: .local).origin
-        renderer.updateZoom(value.magnification, anchor: anchor)
+        renderer.updateZoom(value, anchor: anchor)
     }
 
     private func decodeStroke(_ data: Data) -> Stroke? {
@@ -569,7 +569,7 @@ extension MetalCanvasStore {
         if let stroke = renderer.strokeManager.finalizeStroke() {
             let encoder = JSONEncoder()
             if let data = try? encoder.encode(stroke) {
-                project.layers[index].drawingData = data
+                project.layers[index].strokes = [data]
             }
         }
 
