@@ -4,6 +4,7 @@ import Combine
 import CoreML
 import Vision
 import UIKit
+import CoreMLGenerationService
 
 // MARK: - Stroke (for canvas rendering)
 
@@ -89,6 +90,7 @@ final class AIService: ObservableObject {
     @Published var generationProgress: Double = 0
     @Published var error: String?
     @Published var availableModels: [CoreMLModelInfo] = []
+    @Published var coreMLService = CoreMLGenerationService.shared
 
     private var cancellables = Set<AnyCancellable>()
     private let modelLoader = SecureModelLoader.shared
@@ -291,45 +293,63 @@ final class AIService: ObservableObject {
     }
 
     private func scanForModels() {
-        let bundle = Bundle.main
+        let coreMLService = CoreMLGenerationService.shared
         var foundModels: [CoreMLModelInfo] = []
 
-        for task in GenerationTask.allCases {
-            let modelName = task.modelFilename
-            let modelURL = bundle.url(forResource: modelName, withExtension: "mlmodelc") ??
-                          bundle.url(forResource: modelName, withExtension: "mlmodel")
-
-            let isLoaded = generationModels[task] != nil
-            let exists = modelURL != nil
+        for modelType in CoreMLGenerationService.ModelType.allCases {
+            let isDownloaded = coreMLService.isModelDownloaded(modelType)
+            let existsInBundle = Bundle.main.url(forResource: modelType.rawValue, withExtension: "mlpackage") != nil
 
             foundModels.append(CoreMLModelInfo(
-                name: modelName,
-                task: task,
-                isLoaded: isLoaded && exists,
-                description: exists ? "Ready for local generation" : "Add \(modelName).mlmodelc to app bundle"
+                name: modelType.displayName,
+                task: .sketchToRender,
+                isLoaded: coreMLService.currentModel == modelType && coreMLService.isModelLoaded,
+                description: isDownloaded ? "Downloaded and ready" : (existsInBundle ? "Bundled, ready to load" : "Download from Settings (\(String(format: "%.1f", modelType.estimatedSizeGB))GB)")
             ))
         }
 
         availableModels = foundModels
     }
 
-    func loadModel(for task: GenerationTask) async throws {
-        let modelName = task.displayName
+    func loadModel(for modelType: CoreMLGenerationService.ModelType) async throws {
+        let coreMLService = CoreMLGenerationService.shared
 
         do {
-            let model = try await modelLoader.loadModel(named: modelName)
+            try await coreMLService.loadModel(modelType)
             scanForModels()
         } catch {
-            throw AIError.modelLoadFailed("Failed to load \(modelName): \(error.localizedDescription)")
+            throw AIError.modelLoadFailed("Failed to load \(modelType.displayName): \(error.localizedDescription)")
         }
     }
 
-    private func generateImageLocally(task: GenerationTask, prompt: String, inputImage: UIImage) async {
-        do {
-            let modelName = task.displayName
-            let model = try await modelLoader.loadModel(named: modelName)
+    func unloadCurrentModel() {
+        coreMLService.unloadModel()
+        scanForModels()
+    }
 
-            let resultImages = try await runGeneration(model: model, task: task, prompt: prompt, inputImage: inputImage)
+    func cancelCurrentGeneration() {
+        coreMLService.cancelGeneration()
+        isGenerating = false
+    }
+
+    private func generateImageLocally(task: GenerationTask, prompt: String, inputImage: UIImage) async {
+        let coreMLService = CoreMLGenerationService.shared
+
+        do {
+            let modelType: CoreMLGenerationService.ModelType = .stableDiffusionXL
+            let request = CoreMLGenerationService.GenerationRequest(
+                prompt: prompt,
+                modelType: modelType,
+                width: 1024,
+                height: 1024,
+                steps: 30,
+                guidanceScale: 7.5,
+                schedulerType: .eulerAncestral,
+                image: inputImage.cgImage,
+                strength: 0.8
+            )
+
+            let resultImages = await coreMLService.generate(request: request)
 
             let aiMessage = AssistantMessage(
                 content: "Here's your generated \(task.displayName.lowercased()):",
