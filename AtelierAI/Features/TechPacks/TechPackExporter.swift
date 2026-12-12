@@ -1146,11 +1146,11 @@ extension TechPackExporter {
             asset: GLTFAsset(),
             scene: 0,
             scenes: [GLTFScene(name: project.name, nodes: [0])],
-            nodes: [GLTFNode(name: "Canvas", mesh: 0, translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1])],
+            nodes: [GLTFNode(name: "Canvas", mesh: 0, translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], children: [])],
             meshes: [GLTFMesh(name: "CanvasPlane", primitives: [GLTFPrimitive(
                 attributes: GLTFAttributes(POSITION: 0, NORMAL: 1, TEXCOORD_0: 2),
                 material: 0
-            )], children: [])],
+            )])],
             materials: [GLTFMaterial(
                 name: "CanvasMaterial",
                 pbrMetallicRoughness: GLTFPBRMetallicRoughness(
@@ -1159,10 +1159,6 @@ extension TechPackExporter {
                     metallicFactor: 0.0,
                     roughnessFactor: 1.0
                 ),
-                normalTexture: nil,
-                emissiveTexture: nil,
-                occlusionTexture: nil,
-                doubleSided: true
             )],
             textures: [GLTFTexture(source: 0, sampler: 0)],
             images: [GLTFImage(uri: "canvas.png", mimeType: "image/png")],
