@@ -1148,8 +1148,9 @@ extension TechPackExporter {
             nodes: [GLTFNode(name: "Canvas", mesh: 0, translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1])],
             meshes: [GLTFMesh(name: "CanvasPlane", primitives: [GLTFPrimitive(
                 attributes: GLTFAttributes(POSITION: 0, NORMAL: 1, TEXCOORD_0: 2),
-                material: 0
-            )])],
+                material: 0,
+                children: []
+            ))]),
             materials: [GLTFMaterial(
                 name: "CanvasMaterial",
                 pbrMetallicRoughness: GLTFPBRMetallicRoughness(

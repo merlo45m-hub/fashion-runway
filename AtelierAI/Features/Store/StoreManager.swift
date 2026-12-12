@@ -444,7 +444,7 @@ struct StoreView: View {
                 }
 
                 Section("Features") {
-                    ForEach(PremiumFeature.allCases) { feature in
+                    ForEach(PremiumFeature.allCases, id: \.self) { feature in
                         StoreFeatureRow(
                             feature: feature,
                             isEnabled: store.canUseFeature(feature)
@@ -645,7 +645,7 @@ struct SubscriptionDetailView: View {
                         Text("Includes")
                             .font(.headline)
 
-                        ForEach(PremiumFeature.allCases.filter { store.canUseFeature($0) }) { feature in
+                        ForEach(PremiumFeature.allCases.filter { store.canUseFeature(-e) }, id: \\.self) { feature in
                             HStack {
                                 Image(systemName: "checkmark")
                                     .foregroundStyle(.green)
