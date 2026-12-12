@@ -21,7 +21,7 @@ public final class CoreMLGenerationService: ObservableObject {
         case fluxSchnell = "flux-schnell"
         case fluxDev = "flux-dev"
 
-        var id: String { rawValue }
+        public var id: String { rawValue }
 
         public var displayName: String {
             switch self {
@@ -540,7 +540,7 @@ private final class StableDiffusionPipeline {
     }
 }
 extension CoreMLGenerationService.GenerationError: Equatable {
-    static func == (lhs: Self, rhs: Self) -> Bool {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.code == rhs.code && lhs.message == rhs.message
     }
 }
