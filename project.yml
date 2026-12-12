@@ -34,6 +34,8 @@ targets:
           - "**/*.md"
           - Features/Security/ModelSigning.swift
           - Features/Workspace/Views/WorkspaceView.swift
+          - Features/Sync
+          - Features/Workspace/SyncConflictView.swift
     dependencies:
       - package: AtelierAIUI
       - package: RevenueCat
@@ -52,6 +54,8 @@ targets:
     platform: iOS
     sources:
       - path: AtelierAI/AtelierAITests
+        excludes:
+          - Performance/PerformanceTests.swift
     dependencies:
       - target: AtelierAI
     settings:

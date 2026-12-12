@@ -421,7 +421,7 @@ struct ClothPattern {
         let name: String
         let vertices: [SIMD2<Float>] // 2D pattern coordinates
         let uvCoordinates: [SIMD2<Float>]
-        let fabricProperties: FabricProperties?
+        let fabricProperties: FabricProperties? = nil
     }
 
     struct Seam: Codable {
@@ -621,13 +621,3 @@ struct SpringConstraint {
 // MARK: - Logger Extension
 
 private let logger = OSLog(subsystem: "com.atelierai", category: "MannequinManager")
-
-extension OSLog {
-    func info(_ message: String) {
-        os_log("%{public}@", log: self, type: .info, message)
-    }
-
-    func error(_ message: String) {
-        os_log("%{public}@", log: self, type: .error, message)
-    }
-}

@@ -14,12 +14,10 @@ final class AppEnvironment: ObservableObject {
     let aiService = AIService()
     let localPersistence = LocalPersistence.shared
     let storeManager = StoreManager.shared
-    let syncEngine = SyncEngine.shared
     let telemetry = MetricKitService.shared
 
     init() {
         loadRecentProjects()
-        syncEngine.configure(with: localPersistence.container)
     }
 
     func createNewProject(name: String) -> DesignProject {

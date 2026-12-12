@@ -2,7 +2,14 @@ import Foundation
 import StoreKit
 import RevenueCat
 import Combine
+import SwiftUI
 import os.log
+
+enum ProductType: String {
+    case autoRenewable = "autoRenewable"
+    case nonConsumable = "nonConsumable"
+    case free = "free"
+}
 
 // MARK: - Store Manager
 
@@ -200,7 +207,7 @@ final class StoreManager: ObservableObject {
         }
     }
 
-    private func handleTransactionUpdate(_ result: VerificationResult<Transaction>) async {
+    private func handleTransactionUpdate(_ result: StoreKit.VerificationResult<Transaction>) async {
         do {
             let transaction = try checkVerified(result)
             await handleSuccessfulPurchase(transaction)
@@ -236,7 +243,7 @@ final class StoreManager: ObservableObject {
         }
     }
 
-    private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
+    private func checkVerified<T>(_ result: StoreKit.VerificationResult<T>) throws -> T {
         switch result {
         case .unverified(_, let error):
             throw StoreError.verificationFailed(error)

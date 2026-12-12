@@ -136,7 +136,7 @@ final class SecureModelLoader: ObservableObject {
         }
     }
 
-    private static func defaultConfiguration() -> MLModelConfiguration {
+    nonisolated private static func defaultConfiguration() -> MLModelConfiguration {
         let config = MLModelConfiguration()
         config.computeUnits = .all
         config.allowLowPrecisionAccumulationOnGPU = true

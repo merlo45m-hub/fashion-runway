@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Automerge
 
 typealias DocumentID = String
@@ -122,28 +123,6 @@ extension CanvasLayer {
         self.opacity = sync.opacity
         self.blendMode = sync.blendMode
         self.strokes = sync.strokes
-    }
-}
-
-extension CanvasAnnotation {
-    func toSyncRepresentation() -> SyncCanvasAnnotation {
-        SyncCanvasAnnotation(from: self)
-    }
-
-    convenience init(from sync: SyncCanvasAnnotation) {
-        self.init(
-            id: sync.id,
-            layerID: sync.layerID,
-            authorID: sync.authorID,
-            authorName: sync.authorName,
-            text: sync.text,
-            position: sync.position,
-            color: sync.color.uiColor,
-            createdAt: sync.createdAt,
-            updatedAt: sync.updatedAt,
-            isResolved: sync.isResolved,
-            replies: sync.replies.map { CanvasAnnotation.Reply(from: $0) }
-        )
     }
 }
 
