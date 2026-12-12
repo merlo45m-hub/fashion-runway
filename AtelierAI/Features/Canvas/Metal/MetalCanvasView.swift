@@ -150,7 +150,7 @@ struct MetalCanvasView: View {
         guard let project = canvasStore.currentProject,
               let currentIndex = project.layers.firstIndex(where: { $0.id == canvasStore.selectedLayerID }) else { return }
         let nextIndex = min(currentIndex + 1, project.layers.count - 1)
-        canvasStore.selectLayer(project.layers[nextIndex])
+        canvasStore.wrappedValue.selectLayer(project.layers[nextIndex])
         AccessibilityHelper.announce("Selected layer: \(project.layers[nextIndex].name)")
     }
 
@@ -158,7 +158,7 @@ struct MetalCanvasView: View {
         guard let project = canvasStore.currentProject,
               let currentIndex = project.layers.firstIndex(where: { $0.id == canvasStore.selectedLayerID }) else { return }
         let prevIndex = max(currentIndex - 1, 0)
-        canvasStore.selectLayer(project.layers[prevIndex])
+        canvasStore.wrappedValue.selectLayer(project.layers[prevIndex])
         AccessibilityHelper.announce("Selected layer: \(project.layers[prevIndex].name)")
     }
 
@@ -213,8 +213,8 @@ struct MetalCanvasView: View {
         renderer.updateZoom(value, anchor: anchor)
     }
 
-    private func decodeStroke(_ data: Data) -> Stroke? {
-        return try? JSONDecoder().decode(Stroke.self, from: data)
+    private func decodeStroke(_ data: Data) -> RenderStroke? {
+        return try? JSONDecoder().decode(RenderStroke.self, from: data)
     }
 }
 

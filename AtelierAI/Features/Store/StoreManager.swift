@@ -201,7 +201,7 @@ final class StoreManager: ObservableObject {
         }
 
         updatesListener = Task.detached { [weak self] in
-            for await _ in PaymentQueue.default().transactionUpdates {
+            for await _ in Transaction.updates {
                 await self?.refreshPurchasedProducts()
             }
         }

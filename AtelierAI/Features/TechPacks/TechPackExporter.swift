@@ -647,7 +647,7 @@ struct TechPackExporter {
         context.cgContext.fill(CGRect(x: margin, y: yPosition, width: contentWidth, height: 22))
 
         var xPos = margin
-        for (index, title) in bomItems[0].enumerated() {
+        for (index, title) in Array(bomItems[0]).enumerated() {
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: headerFont,
                 .foregroundColor: headerColor

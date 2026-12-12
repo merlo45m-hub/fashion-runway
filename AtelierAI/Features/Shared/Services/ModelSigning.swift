@@ -226,7 +226,7 @@ final class ModelVerifier: ObservableObject {
             let outputDesc = model.modelDescription.outputDescriptionsByName
 
             // Check required inputs exist
-            for schema in entry.inputSchema {
+            let schema = entry.inputSchema
                 guard let desc = inputDesc[schema.name] else {
                     return .failure(model: entry.name, error: ModelSigningError.integrityCheckFailed("Missing input: \(schema.name)"))
                 }
@@ -348,15 +348,15 @@ struct ManifestGenerator {
 
             var inputSchemas: [ModelManifest.ModelEntry.ModelSchema] = []
             for (name, desc) in mlModel.modelDescription.inputDescriptionsByName {
-                let shape = desc.type.multiArrayConstraint?.shape.map { $0.intValue } ?? []
-                let dataType = desc.type.multiArrayConstraint?.dataType.description ?? "unknown"
+                let shape = desc.multiArrayConstraint?.shape.map { $0.intValue } ?? []
+                let dataType = desc.multiArrayConstraint?.dataType.description ?? "unknown"
                 inputSchemas.append(ModelManifest.ModelEntry.ModelSchema(name: name, shape: shape, dataType: dataType))
             }
 
             var outputSchemas: [ModelManifest.ModelEntry.ModelSchema] = []
             for (name, desc) in mlModel.modelDescription.outputDescriptionsByName {
-                let shape = desc.type.multiArrayConstraint?.shape.map { $0.intValue } ?? []
-                let dataType = desc.type.multiArrayConstraint?.dataType.description ?? "unknown"
+                let shape = desc.multiArrayConstraint?.shape.map { $0.intValue } ?? []
+                let dataType = desc.multiArrayConstraint?.dataType.description ?? "unknown"
                 outputSchemas.append(ModelManifest.ModelEntry.ModelSchema(name: name, shape: shape, dataType: dataType))
             }
 
@@ -367,8 +367,8 @@ struct ManifestGenerator {
                 size: size,
                 version: model.version,
                 quantization: model.quantization,
-                inputSchema: inputSchemas,
-                outputSchema: outputSchemas
+                inputSchema: inputSchemas.first ?? ModelManifest.ModelEntry.ModelSchema(name: "", shape: [], dataType: "unknown"),
+s*outputSchema: outputSchemas.first ?? ModelManifest.ModelEntry.ModelSchema(name: "", shape: [], dataType: "unknown")
             ))
         }
 
